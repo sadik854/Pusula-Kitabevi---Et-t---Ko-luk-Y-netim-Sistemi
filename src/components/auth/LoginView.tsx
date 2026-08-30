@@ -197,50 +197,6 @@ export const LoginView: React.FC = () => {
                   Yönetim Paneline Giriş Yap
                 </button>
               </form>
-
-              {/* Fast Direct Profile Switcher for Staff */}
-              <div className="mt-6 pt-5 border-t border-slate-100">
-                <div className="flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-blue-600 text-sm">verified_user</span>
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
-                    Hızlı Personel Girişi
-                  </span>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickStaffLogin('prof-admin-01')}
-                    className="p-2.5 rounded-xl bg-purple-50/60 hover:bg-purple-100 border border-purple-200 text-left transition flex flex-col group shadow-2xs"
-                  >
-                    <span className="text-[11px] font-bold text-slate-800 group-hover:text-purple-700 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-purple-500"></span> Yönetici
-                    </span>
-                    <span className="text-[9px] text-slate-500 truncate mt-0.5">Dr. Kerem Aksoy</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleQuickStaffLogin('prof-coach-01')}
-                    className="p-2.5 rounded-xl bg-blue-50/60 hover:bg-blue-100 border border-blue-200 text-left transition flex flex-col group shadow-2xs"
-                  >
-                    <span className="text-[11px] font-bold text-slate-800 group-hover:text-blue-700 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Koçluk
-                    </span>
-                    <span className="text-[9px] text-slate-500 truncate mt-0.5">Selin Aydın</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleQuickStaffLogin('prof-coach-02')}
-                    className="p-2.5 rounded-xl bg-indigo-50/60 hover:bg-indigo-100 border border-indigo-200 text-left transition flex flex-col group shadow-2xs"
-                  >
-                    <span className="text-[11px] font-bold text-slate-800 group-hover:text-indigo-700 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> Koçluk
-                    </span>
-                    <span className="text-[9px] text-slate-500 truncate mt-0.5">Barış Deniz</span>
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 
@@ -257,7 +213,7 @@ export const LoginView: React.FC = () => {
               <form onSubmit={handleStudentSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Öğrenci Telefon Numarası
+                    Öğrenci Telefon Numarası veya Öğrenci No
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3.5 top-3 text-slate-400 text-lg">phone_iphone</span>
@@ -265,14 +221,14 @@ export const LoginView: React.FC = () => {
                       type="text"
                       value={studentIdentity}
                       onChange={e => setStudentIdentity(e.target.value)}
-                      placeholder="Örn: 0544 987 6543 veya öğrenci adı"
+                      placeholder="Örn: 0544 987 6543 veya 2024-041"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
                       required
                     />
                   </div>
                   <div className="flex justify-between items-center mt-1.5">
                     <p className="text-[11px] text-slate-500">
-                      Kayıtlı cep telefonunuzla şifresiz/hızlı portala bağlanın.
+                      Kayıtlı cep telefonunuzla portala bağlanın.
                     </p>
                     <button
                       type="button"
@@ -292,33 +248,6 @@ export const LoginView: React.FC = () => {
                   Öğrenci Portalına Giriş Yap
                 </button>
               </form>
-
-              {db.students.length > 0 && (
-                <div className="mt-6 pt-5 border-t border-slate-100">
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest block mb-2">
-                    Kayıtlı Öğrenciler
-                  </span>
-                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
-                    {db.students.slice(0, 3).map(st => (
-                      <button
-                        key={st.id}
-                        type="button"
-                        onClick={() => {
-                          switchDemoUser(st.profile_id || st.id);
-                          setCurrentView('student-portal');
-                        }}
-                        className="w-full p-2 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-left text-xs font-semibold text-slate-700 flex items-center justify-between transition"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                          {st.full_name} ({st.grade_level?.toUpperCase()})
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-mono">No: {st.student_number}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>

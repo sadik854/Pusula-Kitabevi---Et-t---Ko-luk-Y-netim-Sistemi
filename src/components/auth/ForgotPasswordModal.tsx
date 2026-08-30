@@ -255,41 +255,6 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
                 </div>
               </div>
 
-              {/* Quick Staff Selection */}
-              <div>
-                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block mb-2">
-                  Kayıtlı Personel Hesapları (Hızlı Seçim)
-                </span>
-                <div className="space-y-1.5">
-                  {db.profiles.map(p => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setIdentifier(p.email);
-                        handleSendCode(undefined, p);
-                      }}
-                      className="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-left transition flex items-center justify-between group"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${p.role === 'admin' ? 'bg-purple-500' : 'bg-blue-500'}`} />
-                        <div>
-                          <span className="text-xs font-bold text-slate-800 group-hover:text-[#0058be] block">
-                            {p.full_name}
-                          </span>
-                          <span className="text-[10px] text-slate-500">
-                            {p.email} • {p.role === 'admin' ? 'Yönetici' : 'Koç / Öğretmen'}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="material-symbols-outlined text-sm text-slate-400 group-hover:text-[#0058be]">
-                        chevron_right
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <div className="pt-2">
                 <button
                   type="submit"

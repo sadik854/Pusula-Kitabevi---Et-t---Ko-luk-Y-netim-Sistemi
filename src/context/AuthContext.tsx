@@ -20,14 +20,20 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<Profile | null>(() => {
     const savedId = localStorage.getItem('akademik_active_user_id');
-    const found = db.profiles.find(p => p.id === savedId);
-    return found || db.profiles[0] || null; // Default to Admin if available
+    if (savedId) {
+      const found = db.profiles.find(p => p.id === savedId);
+      if (found) return found;
+    }
+    return null;
   });
 
   const [currentView, setCurrentView] = useState<string>(() => {
+    const savedId = localStorage.getItem('akademik_active_user_id');
     const savedView = localStorage.getItem('akademik_current_view');
-    if (savedView === 'landing') return 'dashboard';
-    return savedView || 'dashboard'; // 'dashboard', 'student-portal', 'login'
+    if (savedId && savedView && savedView !== 'login') {
+      return savedView;
+    }
+    return 'login';
   });
 
   // Track db changes
