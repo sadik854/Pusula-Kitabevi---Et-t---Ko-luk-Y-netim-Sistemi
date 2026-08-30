@@ -373,6 +373,7 @@ class AcademicDatabase {
       grade_level: data.gradeLevel,
       field: data.field,
       school_name: data.schoolName,
+      phone: data.phone,
       parent_name: data.parentName,
       parent_phone: data.parentPhone,
       coach_id: normalizedCoachId,

@@ -32,14 +32,27 @@ export const LoginView: React.FC = () => {
   const handleStudentSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setStudentError('');
-    const query = studentIdentity.trim().toLowerCase();
-    
-    // Find student by student_number, phone, or name
-    const foundStudent = db.students.find(s => 
-      (s.student_number && s.student_number.toLowerCase() === query) ||
-      (s.phone && s.phone.replace(/\s+/g, '') === query.replace(/\s+/g, '')) ||
-      (s.full_name && s.full_name.toLowerCase() === query)
-    );
+    const rawQuery = studentIdentity.trim();
+    const query = rawQuery.toLowerCase();
+    const cleanQuery = rawQuery.replace(/[\s\-\(\)]/g, '');
+
+    // Find student by student_number, student phone, parent phone, profile phone, or full name
+    const foundStudent = db.students.find(s => {
+      const sPhoneClean = (s.phone || '').replace(/[\s\-\(\)]/g, '');
+      const parentPhoneClean = (s.parent_phone || '').replace(/[\s\-\(\)]/g, '');
+      const profile = db.profiles.find(p => p.id === (s.profile_id || s.id));
+      const profilePhoneClean = (profile?.phone || '').replace(/[\s\-\(\)]/g, '');
+
+      const matchesNumber = s.student_number && s.student_number.toLowerCase() === query;
+      const matchesName = s.full_name && s.full_name.toLowerCase().includes(query);
+      const matchesPhone = cleanQuery.length >= 7 && (
+        (sPhoneClean && (sPhoneClean.includes(cleanQuery) || cleanQuery.includes(sPhoneClean))) ||
+        (parentPhoneClean && (parentPhoneClean.includes(cleanQuery) || cleanQuery.includes(parentPhoneClean))) ||
+        (profilePhoneClean && (profilePhoneClean.includes(cleanQuery) || cleanQuery.includes(profilePhoneClean)))
+      );
+
+      return matchesNumber || matchesPhone || matchesName;
+    });
 
     if (foundStudent) {
       // Find or assign profile
@@ -47,7 +60,7 @@ export const LoginView: React.FC = () => {
       switchDemoUser(profId);
       setCurrentView('student-portal');
     } else {
-      setStudentError('Girdiğiniz bilgilerle eşleşen bir öğrenci kaydı bulunamadı.');
+      setStudentError('Girdiğiniz cep telefonu numarası veya öğrenci ismiyle eşleşen bir kayıt bulunamadı.');
     }
   };
 
