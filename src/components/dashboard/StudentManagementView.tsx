@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { db } from '../../lib/supabase';
 import { Student, GradeLevel, AcademicField } from '../../types';
 import { showToast } from '../common/ToastContainer';
-import { StudentDetailAnalysisModal } from './StudentDetailAnalysisModal';
+import { StudentProfileModal } from './StudentProfileModal';
 
 interface StudentManagementViewProps {
   isModalOpen?: boolean;
@@ -371,16 +371,16 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => setSelectedStudentDetail(student)}
-                          title="Öğrenci Karnesi, Net Yükselişi & Ödev Analizi"
-                          className="px-2.5 py-1.5 rounded-xl bg-[#0058be] hover:bg-[#00479e] text-white text-xs font-bold transition flex items-center gap-1 shadow-xs"
+                          title="Öğrenci Profilini ve Bilgilerini Düzenle"
+                          className="px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-[#0058be] hover:text-white border border-blue-200 text-[#0058be] text-xs font-bold transition flex items-center gap-1 shadow-2xs cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-sm">analytics</span>
-                          <span className="hidden sm:inline">Net & Ödev Analizi</span>
+                          <span className="material-symbols-outlined text-sm">edit_note</span>
+                          <span className="hidden sm:inline">Profili Düzenle</span>
                         </button>
                         <button
                           onClick={() => handleDelete(student.id, student.full_name)}
                           title="Öğrenci Kaydını Kalıcı Olarak Sil"
-                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1 shadow-xs"
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1 shadow-xs cursor-pointer"
                         >
                           <span className="material-symbols-outlined text-sm">person_remove</span>
                           <span className="hidden lg:inline">Öğrenciyi Sil</span>
@@ -691,9 +691,9 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
         </div>
       )}
 
-      {/* Student Detail & Net Analysis Modal */}
+      {/* Student Profile & Edit Modal */}
       {selectedStudentDetail && (
-        <StudentDetailAnalysisModal
+        <StudentProfileModal
           student={selectedStudentDetail}
           onClose={() => setSelectedStudentDetail(null)}
         />
