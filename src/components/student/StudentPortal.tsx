@@ -151,22 +151,13 @@ export const StudentPortal: React.FC = () => {
         <p className="text-sm text-slate-500 max-w-md mb-6 leading-relaxed">
           Sistemde henüz öğrenci kaydı oluşturulmamış veya giriş yaptığınız hesap bir öğrenci profili ile eşleşmemiştir. Lütfen yönetici panelinden öğrenci kaydı ekleyiniz.
         </p>
-        <div className="flex gap-3">
-          <button
-            onClick={() => {
-              switchDemoUser('prof-admin-01');
-              setCurrentView('dashboard');
-            }}
-            className="px-5 py-2.5 rounded-xl bg-[#0058be] text-white text-xs font-bold hover:bg-blue-700 transition shadow-sm flex items-center gap-2"
-          >
-            <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
-            Yönetici Paneline Git
-          </button>
+        <div className="flex justify-center">
           <button
             onClick={logout}
-            className="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition"
+            className="px-6 py-2.5 rounded-xl bg-[#0058be] text-white text-xs font-bold hover:bg-blue-700 transition shadow flex items-center gap-2"
           >
-            Çıkış Yap
+            <span className="material-symbols-outlined text-sm">arrow_back</span>
+            Giriş Ekranına Dön
           </button>
         </div>
       </div>
@@ -223,18 +214,7 @@ export const StudentPortal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                switchDemoUser('prof-admin-01');
-                setCurrentView('dashboard');
-              }}
-              className="hidden sm:flex items-center gap-1 text-xs font-bold text-blue-300 hover:text-white bg-white/10 px-3 py-1.5 rounded-xl transition"
-            >
-              <span className="material-symbols-outlined text-sm">admin_panel_settings</span>
-              Admin Paneline Geç
-            </button>
-
-            <div className="flex items-center gap-2.5 pl-3 border-l border-slate-700">
+            <div className="flex items-center gap-2.5">
               <img
                 src={currentUser?.avatar_url || student.avatar_url}
                 alt={student.full_name}
@@ -247,9 +227,10 @@ export const StudentPortal: React.FC = () => {
               <button
                 onClick={logout}
                 title="Çıkış Yap"
-                className="text-slate-400 hover:text-rose-400 p-1"
+                className="text-slate-400 hover:text-rose-400 p-1 flex items-center gap-1 text-xs ml-2 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-lg">logout</span>
+                <span className="hidden sm:inline font-bold">Çıkış Yap</span>
               </button>
             </div>
           </div>
