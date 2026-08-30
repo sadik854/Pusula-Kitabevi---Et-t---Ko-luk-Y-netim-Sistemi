@@ -2,20 +2,28 @@ import React, { useState } from 'react';
 import { db } from '../../../lib/supabase';
 import { ShortTermEtutRegistration, PaymentMethod } from '../../../types';
 import { showToast } from '../../common/ToastContainer';
-import { sanitizeInput, validatePhone } from '../../../lib/security';
+import { sanitizeInput } from '../../../lib/security';
 
-const PACKAGE_PRESETS: {
-  type: 'daily' | '3_days' | 'weekly' | '15_days' | 'monthly_guest';
-  label: string;
-  days: number;
-  suggestedPrice: number;
-}[] = [
-  { type: 'daily', label: 'Günübirlik (1 Gün)', days: 1, suggestedPrice: 150 },
-  { type: '3_days', label: '3 Günlük Paket', days: 3, suggestedPrice: 400 },
-  { type: 'weekly', label: '1 Haftalık (7 Gün)', days: 7, suggestedPrice: 850 },
-  { type: '15_days', label: '15 Günlük Paket', days: 15, suggestedPrice: 1600 },
-  { type: 'monthly_guest', label: '1 Aylık Misafir Etüt', days: 30, suggestedPrice: 2800 },
-];
+const DEFAULT_DAILY_RATE = 200; // 200 TL per day (7 days = 1400 TL)
+
+// Generate options from 1 to 30 days
+const DAY_OPTIONS = Array.from({ length: 30 }, (_, i) => {
+  const days = i + 1;
+  let tag = `${days} Günlük`;
+  if (days === 1) tag = '1 Günlük (Günübirlik)';
+  else if (days === 7) tag = '7 Günlük (1 Hafta)';
+  else if (days === 14) tag = '14 Günlük (2 Hafta)';
+  else if (days === 21) tag = '21 Günlük (3 Hafta)';
+  else if (days === 28) tag = '28 Günlük (4 Hafta)';
+  else if (days === 29) tag = '29 Günlük';
+  else if (days === 30) tag = '30 Günlük (1 Ay)';
+
+  return {
+    days,
+    label: tag,
+    price: days * DEFAULT_DAILY_RATE
+  };
+});
 
 export const ShortTermEtutSection: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'completed'>('all');
@@ -23,50 +31,45 @@ export const ShortTermEtutSection: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Form State
-  const [formData, setFormData] = useState({
-    guestName: '',
-    phone: '',
-    packageType: 'daily' as 'daily' | '3_days' | 'weekly' | '15_days' | 'monthly_guest',
-    packageLabel: 'Günübirlik (1 Gün)',
-    startDate: new Date().toISOString().split('T')[0],
-    endDate: new Date().toISOString().split('T')[0],
-    durationDays: 1,
-    feePaid: 150,
-    paymentMethod: 'cash' as PaymentMethod,
-    notes: 'Kütüphane & Bireysel Çalışma Masası'
-  });
+  const [guestName, setGuestName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [durationDays, setDurationDays] = useState(1);
+  const [dailyRate, setDailyRate] = useState(DEFAULT_DAILY_RATE);
+  const [feePaid, setFeePaid] = useState(DEFAULT_DAILY_RATE);
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [notes, setNotes] = useState('Bireysel Çalışma Masası');
 
   const registrations = db.shortTermRegistrations;
 
-  // Auto-calculate end date when package or start date changes
-  const handlePackageChange = (packageType: any) => {
-    const found = PACKAGE_PRESETS.find(p => p.type === packageType);
-    if (found) {
-      const start = new Date(formData.startDate);
-      const end = new Date(start);
-      end.setDate(end.getDate() + (found.days - 1));
+  // Recalculate end date and fee
+  const updateDaysAndDates = (daysCount: number, baseStartDate: string, rate: number = dailyRate) => {
+    const validDays = Math.max(1, daysCount);
+    const start = new Date(baseStartDate);
+    const end = new Date(start);
+    end.setDate(end.getDate() + (validDays - 1));
 
-      setFormData(prev => ({
-        ...prev,
-        packageType: found.type,
-        packageLabel: found.label,
-        durationDays: found.days,
-        feePaid: found.suggestedPrice,
-        endDate: end.toISOString().split('T')[0]
-      }));
-    }
+    const computedEndDate = end.toISOString().split('T')[0];
+    const computedFee = validDays * rate;
+
+    setDurationDays(validDays);
+    setStartDate(baseStartDate);
+    setEndDate(computedEndDate);
+    setFeePaid(computedFee);
   };
 
-  const handleStartDateChange = (newStartDate: string) => {
-    const start = new Date(newStartDate);
-    const end = new Date(start);
-    end.setDate(end.getDate() + (formData.durationDays - 1));
+  const handleSelectDays = (daysCount: number) => {
+    updateDaysAndDates(daysCount, startDate, dailyRate);
+  };
 
-    setFormData(prev => ({
-      ...prev,
-      startDate: newStartDate,
-      endDate: end.toISOString().split('T')[0]
-    }));
+  const handleStartDateChange = (newDate: string) => {
+    updateDaysAndDates(durationDays, newDate, dailyRate);
+  };
+
+  const handleDailyRateChange = (newRate: number) => {
+    setDailyRate(newRate);
+    setFeePaid(durationDays * newRate);
   };
 
   // Metrics
@@ -97,33 +100,46 @@ export const ShortTermEtutSection: React.FC = () => {
     return true;
   });
 
+  const handleOpenAddModal = (initialDays = 1) => {
+    const start = new Date().toISOString().split('T')[0];
+    setGuestName('');
+    setPhone('');
+    setDailyRate(DEFAULT_DAILY_RATE);
+    setPaymentMethod('cash');
+    setNotes('Bireysel Çalışma Masası');
+    updateDaysAndDates(initialDays, start, DEFAULT_DAILY_RATE);
+    setIsAddModalOpen(true);
+  };
+
   const handleSaveRegistration = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = sanitizeInput(formData.guestName).trim();
-    const cleanPhone = sanitizeInput(formData.phone).trim();
-    const fee = Number(formData.feePaid);
+    const cleanName = sanitizeInput(guestName).trim();
+    const cleanPhone = sanitizeInput(phone).trim();
+    const fee = Number(feePaid);
 
     if (!cleanName) {
       showToast('Eksik Bilgi', 'Lütfen misafir / öğrenci adını giriniz.', 'error');
       return;
     }
 
+    const packageLabel = `${durationDays} Günlük${durationDays === 1 ? ' (Günübirlik)' : durationDays === 7 ? ' (1 Hafta)' : durationDays === 14 ? ' (2 Hafta)' : durationDays === 21 ? ' (3 Hafta)' : ''}`;
+
     db.addShortTermRegistration({
       guestName: cleanName,
       phone: cleanPhone || '0500 000 0000',
-      packageType: formData.packageType,
-      packageLabel: formData.packageLabel,
-      startDate: formData.startDate,
-      endDate: formData.endDate,
-      durationDays: formData.durationDays,
+      packageType: durationDays === 1 ? 'daily' : durationDays === 3 ? '3_days' : durationDays === 7 ? 'weekly' : durationDays === 15 ? '15_days' : 'monthly_guest',
+      packageLabel: packageLabel,
+      startDate: startDate,
+      endDate: endDate,
+      durationDays: durationDays,
       feePaid: fee,
-      paymentMethod: formData.paymentMethod,
-      notes: sanitizeInput(formData.notes)
+      paymentMethod: paymentMethod,
+      notes: sanitizeInput(notes)
     });
 
     showToast(
-      'Kısa Süreli Kayıt Açıldı 🎉',
-      `${cleanName} için ${formData.packageLabel} kaydı (₺${fee.toLocaleString('tr-TR')}) sisteme işlendi.`,
+      'Günübirlik / Kısa Süreli Kayıt Açıldı 🎉',
+      `${cleanName} için ${durationDays} Günlük kayıt (₺${fee.toLocaleString('tr-TR')}) başarıyla eklendi.`,
       'success'
     );
 
@@ -139,7 +155,7 @@ export const ShortTermEtutSection: React.FC = () => {
   const handleDelete = (id: string, name: string) => {
     if (window.confirm(`"${name}" misafir kaydını silmek istediğinizden emin misiniz?`)) {
       db.deleteShortTermRegistration(id);
-      showToast('Kayıt Silindi', 'Kısa süreli etüt kaydı silindi.', 'info');
+      showToast('Kayıt Silindi', 'Günübirlik etüt kaydı silindi.', 'info');
     }
   };
 
@@ -169,34 +185,50 @@ export const ShortTermEtutSection: React.FC = () => {
               <span className="material-symbols-outlined text-2xl">timer</span>
             </div>
             <div>
-              <h2 className="text-lg font-black text-[#091426]">Günübirlik & Haftalık Misafir Etüt Kayıtları</h2>
-              <p className="text-xs text-slate-500">Kısa süreli, günübirlik, 3 günlük ve haftalık salon/çalışma kayıtlarının süre ve ücret takibi</p>
+              <h2 className="text-lg font-black text-[#091426]">Günübirlik & Süreli Misafir Etüt Kayıtları (1 - 29 Gün)</h2>
+              <p className="text-xs text-slate-500">1 günden 29 güne kadar misafir öğrenci kayıtları, süre bitişi ve tahsilat takibi</p>
             </div>
           </div>
         </div>
 
-        {/* Action Button */}
-        <button
-          onClick={() => {
-            setFormData({
-              guestName: '',
-              phone: '',
-              packageType: 'daily',
-              packageLabel: 'Günübirlik (1 Gün)',
-              startDate: new Date().toISOString().split('T')[0],
-              endDate: new Date().toISOString().split('T')[0],
-              durationDays: 1,
-              feePaid: 150,
-              paymentMethod: 'cash',
-              notes: 'Bireysel Masa & Kütüphane'
-            });
-            setIsAddModalOpen(true);
-          }}
-          className="px-4 py-2.5 rounded-2xl bg-[#0058be] hover:bg-[#00479e] text-white text-xs font-black transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-base">person_add</span>
-          Yeni Misafir / Günübirlik Kayıt Aç (+)
-        </button>
+        {/* Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <button
+            onClick={() => handleOpenAddModal(1)}
+            className="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-base">today</span>
+            1 Günlük (Günübirlik) Kayıt Aç
+          </button>
+
+          <button
+            onClick={() => handleOpenAddModal(7)}
+            className="flex-1 sm:flex-initial px-4 py-2.5 rounded-2xl bg-[#0058be] hover:bg-[#00479e] text-white text-xs font-black transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-base">date_range</span>
+            Süreli Kayıt Aç (1-29 Gün) (+)
+          </button>
+        </div>
+      </div>
+
+      {/* Quick Day Presets Bar */}
+      <div className="bg-white rounded-3xl p-4 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <span className="material-symbols-outlined text-amber-500 text-base">flash_on</span>
+          <span>Hızlı Gün Paketleri (Günlük ₺{DEFAULT_DAILY_RATE}):</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[1, 3, 5, 7, 10, 14, 21, 29].map(d => (
+            <button
+              key={d}
+              onClick={() => handleOpenAddModal(d)}
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-[#0058be] border border-slate-200 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1"
+            >
+              <span>{d === 1 ? '1 Gün (Günübirlik)' : d === 7 ? '7 Gün (1 Hafta)' : d === 14 ? '14 Gün (2 Hafta)' : d === 29 ? '29 Gün' : `${d} Gün`}</span>
+              <span className="text-[10px] text-emerald-600 font-mono font-black">(₺{(d * DEFAULT_DAILY_RATE).toLocaleString('tr-TR')})</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* KPI Cards */}
@@ -217,7 +249,7 @@ export const ShortTermEtutSection: React.FC = () => {
 
         <div className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Toplam Kısa Süreli Gelir</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Toplam Günübirlik / Süreli Gelir</span>
             <span className="p-2 rounded-xl bg-indigo-50 text-[#0058be] material-symbols-outlined text-sm">payments</span>
           </div>
           <div className="text-2xl font-black text-[#0058be] mt-2">
@@ -230,13 +262,15 @@ export const ShortTermEtutSection: React.FC = () => {
 
         <div className="p-5 bg-amber-50/60 rounded-3xl border border-amber-200/80 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Paket Seçenekleri</span>
-            <span className="p-2 rounded-xl bg-amber-100 text-amber-700 material-symbols-outlined text-sm">stars</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Birim Tarife</span>
+            <span className="p-2 rounded-xl bg-amber-100 text-amber-700 material-symbols-outlined text-sm">calculate</span>
           </div>
-          <div className="text-xs font-bold text-amber-900 mt-2 space-y-1">
-            <span>• 1 Günlük: ₺150 | • 3 Günlük: ₺400</span>
-            <span className="block">• 1 Haftalık: ₺850 | • 15 Günlük: ₺1.600</span>
+          <div className="text-2xl font-black text-amber-800 mt-2">
+            ₺{DEFAULT_DAILY_RATE} / Gün
           </div>
+          <span className="text-[11px] text-amber-800 font-bold block mt-1">
+            Örn: 7 Gün = ₺1.400 | 14 Gün = ₺2.800
+          </span>
         </div>
 
       </div>
@@ -291,7 +325,7 @@ export const ShortTermEtutSection: React.FC = () => {
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider">
                 <th className="py-3 px-5">Öğrenci / Misafir</th>
-                <th className="py-3 px-4">Paket Süresi</th>
+                <th className="py-3 px-4">Süre</th>
                 <th className="py-3 px-4">Tarih Aralığı</th>
                 <th className="py-3 px-4">Kalan Süre / Durum</th>
                 <th className="py-3 px-4">Ödenen Ücret</th>
@@ -320,7 +354,9 @@ export const ShortTermEtutSection: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4 font-bold text-slate-800">
-                      {r.package_label || `${r.duration_days} Günlük`}
+                      <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-bold">
+                        {r.duration_days ? `${r.duration_days} Gün` : r.package_label}
+                      </span>
                     </td>
 
                     <td className="py-3.5 px-4 font-mono text-slate-600">
@@ -376,7 +412,7 @@ export const ShortTermEtutSection: React.FC = () => {
                   <td colSpan={7} className="py-8 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <span className="material-symbols-outlined text-3xl text-slate-300">history_edu</span>
-                      <span>Henüz kayıtlı kısa süreli misafir etüt bulunamadı.</span>
+                      <span>Henüz kayıtlı günübirlik veya süreli etüt kaydı bulunamadı.</span>
                     </div>
                   </td>
                 </tr>
@@ -390,15 +426,15 @@ export const ShortTermEtutSection: React.FC = () => {
       {/* Add Short Term Study Modal */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-[#091426]/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-100 animate-in fade-in zoom-in-95 duration-150">
             
             {/* Modal Header */}
             <div className="bg-gradient-to-r from-[#0b1b36] to-[#0058be] p-5 text-white flex justify-between items-center">
               <div className="flex items-center gap-2.5">
-                <span className="material-symbols-outlined text-2xl">person_add</span>
+                <span className="material-symbols-outlined text-2xl">event_available</span>
                 <div>
-                  <h3 className="text-base font-black text-white leading-tight">Günübirlik & Haftalık Etüt Kaydı</h3>
-                  <p className="text-[11px] text-blue-100">Kısa süreli misafir öğrenci salon kaydı</p>
+                  <h3 className="text-base font-black text-white leading-tight">Günübirlik & Süreli Etüt Kaydı (1 - 29 Gün)</h3>
+                  <p className="text-[11px] text-blue-100">Gün sayısını seçtiğinizde süre ve ücret otomatik hesaplanır</p>
                 </div>
               </div>
 
@@ -419,8 +455,8 @@ export const ShortTermEtutSection: React.FC = () => {
                 </label>
                 <input
                   type="text"
-                  value={formData.guestName}
-                  onChange={e => setFormData(prev => ({ ...prev, guestName: e.target.value }))}
+                  value={guestName}
+                  onChange={e => setGuestName(e.target.value)}
                   placeholder="Örn: Burak Kaya"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-medium bg-slate-50/50"
                   required
@@ -434,28 +470,48 @@ export const ShortTermEtutSection: React.FC = () => {
                 </label>
                 <input
                   type="text"
-                  value={formData.phone}
-                  onChange={e => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
                   placeholder="05xx xxx xx xx"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-mono bg-slate-50/50"
                 />
               </div>
 
+              {/* Day Selection (1 to 29/30 days dropdown + number input) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Paket Süresi Seçiniz
+                  Gün Sayısı Seçiniz (1 - 29 Gün) *
                 </label>
+                
                 <select
-                  value={formData.packageType}
-                  onChange={e => handlePackageChange(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-bold bg-slate-50/50 cursor-pointer"
+                  value={durationDays}
+                  onChange={e => handleSelectDays(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-black text-[#0058be] bg-blue-50/50 cursor-pointer"
                 >
-                  {PACKAGE_PRESETS.map(preset => (
-                    <option key={preset.type} value={preset.type}>
-                      {preset.label} (Önerilen: ₺{preset.suggestedPrice})
+                  {DAY_OPTIONS.map(opt => (
+                    <option key={opt.days} value={opt.days}>
+                      {opt.label} — ₺{(opt.days * dailyRate).toLocaleString('tr-TR')} (₺{dailyRate}/gün)
                     </option>
                   ))}
                 </select>
+
+                {/* Quick Day Chips */}
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {[1, 3, 7, 14, 21, 29].map(d => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => handleSelectDays(d)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                        durationDays === d
+                          ? 'bg-[#0058be] text-white shadow-2xs'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {d === 1 ? '1 Gün (Günübirlik)' : d === 7 ? '7 Gün (₺1.400)' : `${d} Gün`}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -465,7 +521,7 @@ export const ShortTermEtutSection: React.FC = () => {
                   </label>
                   <input
                     type="date"
-                    value={formData.startDate}
+                    value={startDate}
                     onChange={e => handleStartDateChange(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
                     required
@@ -474,18 +530,19 @@ export const ShortTermEtutSection: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Bitiş Tarihi (Otomatik)
+                    Bitiş Tarihi ({durationDays} Gün)
                   </label>
                   <input
                     type="date"
-                    value={formData.endDate}
-                    onChange={e => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-100 font-mono"
+                    value={endDate}
+                    readOnly
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-mono text-xs text-slate-800 font-bold"
                     required
                   />
                 </div>
               </div>
 
+              {/* Fee and Payment Method */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
@@ -495,12 +552,15 @@ export const ShortTermEtutSection: React.FC = () => {
                     <span className="absolute left-3.5 top-2.5 text-slate-400 font-bold text-xs">₺</span>
                     <input
                       type="number"
-                      value={formData.feePaid}
-                      onChange={e => setFormData(prev => ({ ...prev, feePaid: Number(e.target.value) }))}
-                      className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-bold text-slate-900 bg-slate-50/50"
+                      value={feePaid}
+                      onChange={e => setFeePaid(Number(e.target.value))}
+                      className="w-full pl-8 pr-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs font-black text-emerald-700 bg-emerald-50/30"
                       required
                     />
                   </div>
+                  <span className="text-[10px] text-slate-400 mt-0.5 block font-mono">
+                    {durationDays} gün x ₺{dailyRate} = ₺{(durationDays * dailyRate).toLocaleString('tr-TR')}
+                  </span>
                 </div>
 
                 <div>
@@ -508,12 +568,12 @@ export const ShortTermEtutSection: React.FC = () => {
                     Ödeme Yöntemi
                   </label>
                   <select
-                    value={formData.paymentMethod}
-                    onChange={e => setFormData(prev => ({ ...prev, paymentMethod: e.target.value as PaymentMethod }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50 cursor-pointer"
+                    value={paymentMethod}
+                    onChange={e => setPaymentMethod(e.target.value as PaymentMethod)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50 cursor-pointer font-bold"
                   >
-                    <option value="cash">Nakit</option>
-                    <option value="credit_card">Kredi Kartı</option>
+                    <option value="cash">Nakit (Kasa)</option>
+                    <option value="credit_card">Kredi Kartı / POS</option>
                     <option value="bank_transfer">Havale / FAST</option>
                   </select>
                 </div>
@@ -521,13 +581,13 @@ export const ShortTermEtutSection: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Masa No & Açıklama
+                  Masa No & Notlar
                 </label>
                 <input
                   type="text"
-                  value={formData.notes}
-                  onChange={e => setFormData(prev => ({ ...prev, notes: e.target.value }))}
-                  placeholder="Örn: Salon 1, 14 Nolu Masa"
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  placeholder="Örn: 1. Salon, 12 Nolu Masa"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
                 />
               </div>
@@ -546,7 +606,7 @@ export const ShortTermEtutSection: React.FC = () => {
                   className="px-5 py-2.5 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl text-xs font-bold transition shadow flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">check</span>
-                  Kaydı Başlat
+                  {durationDays} Günlük Kaydı Başlat (₺{feePaid.toLocaleString('tr-TR')})
                 </button>
               </div>
 
