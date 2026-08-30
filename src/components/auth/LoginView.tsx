@@ -160,10 +160,10 @@ export const LoginView: React.FC = () => {
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3.5 top-3 text-slate-400 text-lg">mail</span>
                     <input
-                      type="email"
+                      type="text"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      placeholder="ad.soyad@pusulakitabevi.com"
+                      placeholder="E-posta adresi veya Kurumsal Cep Tel"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
                       required
                     />

@@ -65,9 +65,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isMustChangePassword = !!currentUser?.must_change_password;
 
-  const login = (email: string, _pass: string): boolean => {
-    const found = db.profiles.find(p => p.email.toLowerCase() === email.trim().toLowerCase());
+  const login = (emailOrInput: string, pass: string): boolean => {
+    const query = emailOrInput.trim().toLowerCase();
+    const cleanQuery = query.replace(/[\s\-\(\)]/g, '');
+
+    // Match staff profile by email, phone, or name
+    const found = db.profiles.find(p => {
+      const emailMatch = p.email && p.email.toLowerCase() === query;
+      const nameMatch = p.full_name && p.full_name.toLowerCase().includes(query);
+      const phoneMatch = p.phone && p.phone.replace(/[\s\-\(\)]/g, '').includes(cleanQuery);
+      return (emailMatch || nameMatch || (cleanQuery.length >= 7 && phoneMatch)) && (p.role === 'admin' || p.role === 'coach');
+    });
+
     if (found) {
+      // If password_text is set, verify password
+      if (found.password_text && pass.trim() && found.password_text !== pass.trim()) {
+        return false;
+      }
+
       setCurrentUser(found);
       if (found.role === 'student') {
         setCurrentView('student-portal');
