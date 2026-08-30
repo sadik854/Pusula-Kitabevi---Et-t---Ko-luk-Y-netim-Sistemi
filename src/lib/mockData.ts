@@ -10,12 +10,22 @@ export const INITIAL_PROFILES: Profile[] = [
   {
     id: 'prof-admin-01',
     role: 'admin',
-    full_name: 'Dr. Kerem Aksoy',
-    email: 'admin@pusulakitabevi.com',
+    full_name: 'Fırat Hoca',
+    email: 'firat@pusulakitabevi.com',
     phone: '0532 555 1001',
     must_change_password: false,
     avatar_url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
     created_at: '2024-01-10T08:00:00Z',
+  },
+  {
+    id: 'prof-admin-02',
+    role: 'admin',
+    full_name: 'Esma Hoca',
+    email: 'esma@pusulakitabevi.com',
+    phone: '0533 444 2002',
+    must_change_password: false,
+    avatar_url: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
+    created_at: '2024-01-15T09:30:00Z',
   }
 ];
 
