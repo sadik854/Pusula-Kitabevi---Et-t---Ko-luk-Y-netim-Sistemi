@@ -520,14 +520,14 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Atanan Akademik Koç</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Atanan Yönetici</label>
                     <select
                       value={formData.assignedCoachId}
                       onChange={e => setFormData({ ...formData, assignedCoachId: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0058be] text-xs bg-white"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0058be] text-xs bg-white font-medium"
                     >
                       {db.profiles.filter(p => p.role === 'coach' || p.role === 'admin').map(c => (
-                        <option key={c.id} value={c.id}>{c.full_name} ({c.role === 'admin' ? 'Yönetici' : 'Koç'})</option>
+                        <option key={c.id} value={c.id}>{c.full_name} (Yönetici)</option>
                       ))}
                     </select>
                   </div>

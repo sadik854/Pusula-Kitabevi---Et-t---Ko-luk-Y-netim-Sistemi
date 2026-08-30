@@ -175,7 +175,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {currentUser?.full_name || 'Giriş Yapılmadı'}
               </p>
               <span className="text-[10px] text-blue-300/80 capitalize block truncate">
-                {currentUser?.role === 'admin' ? 'Yönetici' : currentUser?.role === 'coach' ? 'Akademik Koç' : 'Öğrenci'}
+                {currentUser?.role === 'student' ? 'Öğrenci' : 'Yönetici'}
               </span>
             </div>
           </div>
