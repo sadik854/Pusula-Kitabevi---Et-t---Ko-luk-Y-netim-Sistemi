@@ -19,21 +19,31 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Clear persistent localStorage session keys so reopening the browser/tab always requires login
+  try {
+    localStorage.removeItem('akademik_active_user_id');
+    localStorage.removeItem('akademik_current_view');
+  } catch {}
+
   const [currentUser, setCurrentUser] = useState<Profile | null>(() => {
-    const savedId = localStorage.getItem('akademik_active_user_id');
-    if (savedId) {
-      const found = db.profiles.find(p => p.id === savedId);
-      if (found) return found;
-    }
+    try {
+      const savedId = sessionStorage.getItem('akademik_active_user_id');
+      if (savedId) {
+        const found = db.profiles.find(p => p.id === savedId);
+        if (found) return found;
+      }
+    } catch {}
     return null;
   });
 
   const [currentView, setCurrentView] = useState<string>(() => {
-    const savedId = localStorage.getItem('akademik_active_user_id');
-    const savedView = localStorage.getItem('akademik_current_view');
-    if (savedId && savedView && savedView !== 'login') {
-      return savedView;
-    }
+    try {
+      const savedId = sessionStorage.getItem('akademik_active_user_id');
+      const savedView = sessionStorage.getItem('akademik_current_view');
+      if (savedId && savedView && savedView !== 'login') {
+        return savedView;
+      }
+    } catch {}
     return 'login';
   });
 
@@ -49,15 +59,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser]);
 
   useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('akademik_active_user_id', currentUser.id);
-    } else {
-      localStorage.removeItem('akademik_active_user_id');
-    }
+    try {
+      if (currentUser) {
+        sessionStorage.setItem('akademik_active_user_id', currentUser.id);
+      } else {
+        sessionStorage.removeItem('akademik_active_user_id');
+      }
+    } catch {}
   }, [currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('akademik_current_view', currentView);
+    try {
+      sessionStorage.setItem('akademik_current_view', currentView);
+    } catch {}
   }, [currentView]);
 
   const currentStudent = currentUser && currentUser.role === 'student'
@@ -115,7 +129,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       setCurrentUser(found);
-      localStorage.setItem('akademik_active_user_id', found.id);
+      try {
+        sessionStorage.setItem('akademik_active_user_id', found.id);
+      } catch {}
 
       if (found.role === 'student') {
         setCurrentView('student-portal');
@@ -129,7 +145,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     setCurrentUser(null);
-    localStorage.removeItem('akademik_active_user_id');
+    try {
+      sessionStorage.removeItem('akademik_active_user_id');
+      sessionStorage.removeItem('akademik_current_view');
+      localStorage.removeItem('akademik_active_user_id');
+      localStorage.removeItem('akademik_current_view');
+    } catch {}
     setCurrentView('login');
   };
 
