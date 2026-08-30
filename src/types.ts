@@ -1,5 +1,5 @@
 export type UserRole = 'admin' | 'coach' | 'student';
-export type GradeLevel = '9' | '10' | '11' | 'yks' | 'lgs' | 'kpss';
+export type GradeLevel = 'lgs' | '9' | '10' | '11' | '12' | 'yks' | 'kpss';
 export type AcademicField = 'sayisal' | 'esit_agirlik' | 'sozel' | 'dil' | 'lgs' | 'kpss';
 export type StudentStatus = 'active' | 'inactive' | 'graduated';
 

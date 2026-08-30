@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { db } from '../../lib/supabase';
 import { Student, StudentBook, BookTopic, Assignment, AssignmentStatus, GradeLevel } from '../../types';
@@ -6,6 +6,7 @@ import { showToast } from '../common/ToastContainer';
 import { StudentDetailAnalysisModal } from './StudentDetailAnalysisModal';
 import { BookCatalogAndAddModal } from './BookCatalogAndAddModal';
 import { StudentBookDetailModal } from './StudentBookDetailModal';
+import { getSubjectsForGrade, getTopicsForGradeAndSubject, getGradeLabel } from '../../lib/curriculumCatalog';
 
 export const CoachingView: React.FC = () => {
   const students = db.students;
@@ -16,8 +17,15 @@ export const CoachingView: React.FC = () => {
   const [selectedStudentBookForDetail, setSelectedStudentBookForDetail] = useState<StudentBook | null>(null);
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
 
+  const selectedStudent = students.find(s => s.id === selectedStudentId) || students[0];
+
+  // Dynamic subjects based on student grade
+  const availableSubjects = useMemo(() => {
+    return getSubjectsForGrade(selectedStudent?.grade_level);
+  }, [selectedStudent?.grade_level]);
+
   // New Assignment Form State
-  const [selectedSubject, setSelectedSubject] = useState<string>('Matematik');
+  const [selectedSubject, setSelectedSubject] = useState<string>('Türk Dili ve Edebiyatı');
   const [selectedTopicId, setSelectedTopicId] = useState<string>('');
   const [selectedTopicName, setSelectedTopicName] = useState<string>('');
   const [selectedBookId, setSelectedBookId] = useState<string>('');
@@ -29,13 +37,17 @@ export const CoachingView: React.FC = () => {
   const [dueDate, setDueDate] = useState<string>('2025-03-03');
   const [coachNotes, setCoachNotes] = useState<string>('');
 
-  const selectedStudent = students.find(s => s.id === selectedStudentId) || students[0];
+  // Keep selectedSubject in sync with available subjects for student
+  useEffect(() => {
+    if (availableSubjects.length > 0 && !availableSubjects.includes(selectedSubject)) {
+      setSelectedSubject(availableSubjects[0]);
+    }
+  }, [availableSubjects, selectedSubject]);
 
-  // Dynamic topics filtered by subject and student grade
-  const availableTopics = db.curriculumTopics.filter(t => 
-    t.subject === selectedSubject && 
-    (t.grade_level === selectedStudent?.grade_level || t.grade_level === 'yks')
-  );
+  // Dynamic topics from curriculum catalog based on student's grade & selected subject
+  const currentCurriculumTopics = useMemo(() => {
+    return getTopicsForGradeAndSubject(selectedStudent?.grade_level, selectedSubject);
+  }, [selectedStudent?.grade_level, selectedSubject]);
 
   // Student books
   const studentBooks = db.studentBooks.filter(sb => sb.student_id === selectedStudent?.id);
@@ -220,7 +232,7 @@ export const CoachingView: React.FC = () => {
                       />
                       <div className="overflow-hidden">
                         <span className="font-bold text-xs block truncate text-[#091426]">{stu.full_name}</span>
-                        <span className="text-[10px] text-slate-400 uppercase font-medium">{stu.grade_level} • {stu.field}</span>
+                        <span className="text-[10px] text-slate-400 font-medium">{getGradeLabel(stu.grade_level)} • {stu.field}</span>
                       </div>
                     </div>
                     {isSelected && (
@@ -533,13 +545,13 @@ export const CoachingView: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-white">Yeni Ödev & Görev Ata</h3>
                   <p className="text-xs text-blue-200">
-                    Öğrenci: <strong>{selectedStudent?.full_name}</strong> ({selectedStudent?.grade_level.toUpperCase()})
+                    Öğrenci: <strong>{selectedStudent?.full_name}</strong> • <span className="text-emerald-300 font-bold">{getGradeLabel(selectedStudent?.grade_level)}</span>
                   </p>
                 </div>
               </div>
               <button 
                 onClick={() => setIsAssignModalOpen(false)} 
-                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition"
+                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -551,7 +563,7 @@ export const CoachingView: React.FC = () => {
               <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-3">
                 <div className="flex justify-between items-center">
                   <label className="block text-xs font-bold text-slate-800">
-                    1. Kaynak Kitap Seçimi (Kitap Konuları Otomatik Gelir)
+                    1. Kaynak Kitap Seçimi (Öğrencinin Kitapları)
                   </label>
                   <button
                     type="button"
@@ -559,7 +571,7 @@ export const CoachingView: React.FC = () => {
                       setIsAssignModalOpen(false);
                       setIsBookModalOpen(true);
                     }}
-                    className="text-[11px] font-bold text-[#0058be] hover:underline flex items-center gap-0.5"
+                    className="text-[11px] font-bold text-[#0058be] hover:underline flex items-center gap-0.5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-xs">add</span>
                     Yeni Kitap Ekle
@@ -582,7 +594,7 @@ export const CoachingView: React.FC = () => {
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-800 focus:border-[#0058be] focus:ring-2 focus:ring-blue-100 transition"
                 >
-                  <option value="">-- Öğrencinin Kitaplarından Seçiniz --</option>
+                  <option value="">-- Öğrencinin Kitaplarından Seçiniz (İsteğe Bağlı) --</option>
                   {studentBooks.map(b => (
                     <option key={b.book_id} value={b.book_id}>
                       {b.book_title} ({b.publisher} - {b.subject}) • {b.topics?.length || 0} Konu İçeriği
@@ -590,13 +602,13 @@ export const CoachingView: React.FC = () => {
                   ))}
                 </select>
 
-                {/* Auto Book Topics Chapter Picker if a book is selected */}
+                {/* Clean Auto Book Topics Chapter Picker without page ranges */}
                 {selectedBookId && activeBookTopics.length > 0 && (
                   <div className="mt-2 space-y-1.5 pt-2 border-t border-blue-200/60">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-blue-900 flex items-center gap-1">
                         <span className="material-symbols-outlined text-sm text-[#0058be]">auto_stories</span>
-                        Kitaptaki Üniteler & Konular (Tıklayıp Sayfaları Otomatik Doldurun):
+                        Kitaptaki Üniteler & Konular (Tıklayıp Seçin):
                       </span>
                       <span className="text-blue-700 font-extrabold">{activeBookTopics.length} Konu</span>
                     </div>
@@ -609,7 +621,7 @@ export const CoachingView: React.FC = () => {
                             key={topic.id || idx}
                             type="button"
                             onClick={() => handleSelectBookTopicForAssignment(topic)}
-                            className={`p-2 rounded-lg text-left text-xs transition border flex items-center justify-between ${
+                            className={`p-2 rounded-lg text-left text-xs transition border flex items-center justify-between cursor-pointer ${
                               isChosen
                                 ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
                                 : 'bg-slate-50/70 hover:bg-blue-50 text-slate-700 border-slate-200 hover:border-blue-300'
@@ -621,12 +633,9 @@ export const CoachingView: React.FC = () => {
                                 {topic.unit_name || 'Ünite'}
                               </span>
                             </div>
-                            <div className="text-right shrink-0">
-                              <span className={`text-[10px] font-mono font-bold block ${isChosen ? 'text-white' : 'text-slate-600'}`}>
-                                Sf {topic.page_start}-{topic.page_end}
-                              </span>
-                              <span className={`text-[9px] font-semibold ${isChosen ? 'text-blue-200' : 'text-[#0058be]'}`}>
-                                ~{topic.question_count || 40} S
+                            <div className="shrink-0">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${isChosen ? 'bg-blue-500 text-white' : 'bg-blue-50 text-[#0058be]'}`}>
+                                Seç
                               </span>
                             </div>
                           </button>
@@ -637,31 +646,89 @@ export const CoachingView: React.FC = () => {
                 )}
               </div>
 
-              {/* Subject & Topic Details */}
+              {/* Dynamic Subject & Topic Details */}
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 <div className="sm:col-span-4">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ders / Branş</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Ders / Branş ({getGradeLabel(selectedStudent?.grade_level)})
+                  </label>
                   <select
                     value={selectedSubject}
-                    onChange={e => setSelectedSubject(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800"
+                    onChange={e => {
+                      setSelectedSubject(e.target.value);
+                      setSelectedTopicName('');
+                    }}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-800 focus:border-[#0058be] focus:ring-2 focus:ring-blue-100 transition"
                   >
-                    {['Matematik', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe', 'Tarih', 'Geometri', 'Fen Bilimleri'].map(s => (
+                    {availableSubjects.map(s => (
                       <option key={s} value={s}>{s}</option>
                     ))}
                   </select>
                 </div>
 
-                <div className="sm:col-span-8">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ödev Konusu / Görev Başlığı</label>
+                <div className="sm:col-span-8 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Ödev Konusu / Görev Başlığı <span className="text-rose-500">*</span>
+                    </label>
+                    <span className="text-[10px] font-bold text-blue-600">
+                      {selectedSubject} Müfredatı ({currentCurriculumTopics.length} Konu)
+                    </span>
+                  </div>
+
+                  {/* Topic Select Dropdown */}
+                  <select
+                    value={currentCurriculumTopics.includes(selectedTopicName) ? selectedTopicName : ''}
+                    onChange={e => {
+                      if (e.target.value) {
+                        setSelectedTopicName(e.target.value);
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-xl border border-blue-200 bg-blue-50/50 text-xs font-bold text-slate-800 focus:border-[#0058be] focus:ring-2 focus:ring-blue-100 transition"
+                  >
+                    <option value="">-- {selectedSubject} Müfredat Konularından Hızlıca Seçin --</option>
+                    {currentCurriculumTopics.map((top, idx) => (
+                      <option key={idx} value={top}>{idx + 1}. {top}</option>
+                    ))}
+                  </select>
+
+                  {/* Or custom topic title input */}
                   <input
                     type="text"
                     required
-                    placeholder="Örn: Paragrafta Ana Düşünce / Türev Kuralları..."
+                    placeholder="Veya özel bir konu başlığı yazınız..."
                     value={selectedTopicName}
                     onChange={e => setSelectedTopicName(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:border-[#0058be] focus:ring-2 focus:ring-blue-100 transition"
                   />
+
+                  {/* Interactive Topic Badges */}
+                  {currentCurriculumTopics.length > 0 && (
+                    <div className="pt-1">
+                      <span className="text-[10px] text-slate-400 font-semibold block mb-1">
+                        Hızlı Konu Seçimi (Tıklayıp Doldurun):
+                      </span>
+                      <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto p-1 bg-slate-50 rounded-xl border border-slate-200/80">
+                        {currentCurriculumTopics.map((t, idx) => {
+                          const isSel = selectedTopicName === t;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setSelectedTopicName(t)}
+                              className={`px-2 py-1 rounded-lg text-[10px] font-bold transition text-left cursor-pointer ${
+                                isSel
+                                  ? 'bg-blue-600 text-white shadow-xs'
+                                  : 'bg-white text-slate-700 hover:bg-blue-100 hover:text-blue-900 border border-slate-200/80'
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -230,11 +230,12 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
             </span>
             {[
               { id: 'all', label: 'Tümü' },
-              { id: 'yks', label: 'YKS (12 & Mezun)' },
-              { id: '11', label: '11. Sınıf' },
-              { id: '10', label: '10. Sınıf' },
-              { id: '9', label: '9. Sınıf' },
               { id: 'lgs', label: 'LGS (8. Sınıf)' },
+              { id: '9', label: '9. Sınıf' },
+              { id: '10', label: '10. Sınıf' },
+              { id: '11', label: '11. Sınıf' },
+              { id: '12', label: '12. Sınıf' },
+              { id: 'yks', label: 'YKS / Mezun' },
               { id: 'kpss', label: 'KPSS' },
             ].map(chip => (
               <button
@@ -477,13 +478,14 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                       <select
                         value={formData.gradeLevel}
                         onChange={e => setFormData({ ...formData, gradeLevel: e.target.value as any })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0058be] text-xs bg-white"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0058be] text-xs bg-white font-medium"
                       >
-                        <option value="yks">YKS (12. Sınıf & Mezun)</option>
-                        <option value="11">11. Sınıf</option>
-                        <option value="10">10. Sınıf</option>
-                        <option value="9">9. Sınıf</option>
                         <option value="lgs">LGS (8. Sınıf)</option>
+                        <option value="9">9. Sınıf</option>
+                        <option value="10">10. Sınıf</option>
+                        <option value="11">11. Sınıf</option>
+                        <option value="12">12. Sınıf</option>
+                        <option value="yks">YKS / Mezun</option>
                         <option value="kpss">KPSS</option>
                       </select>
                     </div>

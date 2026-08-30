@@ -246,15 +246,31 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Ders / Branş</label>
                     <select
                       value={subject}
                       onChange={e => setSubject(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800"
                     >
-                      {['Matematik', 'Geometri', 'Fizik', 'Kimya', 'Biyoloji', 'Türkçe', 'Tarih', 'Coğrafya', 'Fen Bilimleri'].map(s => (
+                      {[
+                        'Türk Dili ve Edebiyatı',
+                        'Türkçe',
+                        'Matematik',
+                        'Geometri',
+                        'Fizik',
+                        'Kimya',
+                        'Biyoloji',
+                        'Tarih',
+                        'Coğrafya',
+                        'Felsefe',
+                        'Din Kültürü',
+                        'Vatandaşlık & Anayasa',
+                        'Fen Bilimleri',
+                        'T.C. İnkılap Tarihi',
+                        'İngilizce'
+                      ].map(s => (
                         <option key={s} value={s}>{s}</option>
                       ))}
                     </select>
@@ -265,27 +281,16 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                     <select
                       value={gradeLevel}
                       onChange={e => setGradeLevel(e.target.value as GradeLevel)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800"
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800"
                     >
-                      <option value="yks">YKS / Mezun / 12</option>
-                      <option value="11">11. Sınıf</option>
-                      <option value="10">10. Sınıf</option>
-                      <option value="9">9. Sınıf</option>
                       <option value="lgs">LGS (8. Sınıf)</option>
+                      <option value="9">9. Sınıf</option>
+                      <option value="10">10. Sınıf</option>
+                      <option value="11">11. Sınıf</option>
+                      <option value="12">12. Sınıf</option>
+                      <option value="yks">YKS / Mezun</option>
                       <option value="kpss">KPSS</option>
                     </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">Toplam Sayfa Sayısı</label>
-                    <input
-                      type="number"
-                      min={10}
-                      max={1200}
-                      value={totalPages}
-                      onChange={e => setTotalPages(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white font-bold text-slate-800"
-                    />
                   </div>
                 </div>
               </div>
@@ -299,13 +304,13 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                     </span>
                     <div>
                       <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        Kitaptaki Konular ve Sayfa Aralıkları
+                        Kitaptaki Konu ve Üniteler
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">
-                          {generatedTopics.length} Konu / Ünite Otomatik Hazırlandı
+                          {generatedTopics.length} Konu Otomatik Hazırlandı
                         </span>
                       </h4>
                       <span className="text-[10px] text-slate-500">
-                        Ödev verirken bu konulardan ve sayfalardan anında seçim yapabileceksiniz.
+                        Ödev verirken bu konulardan anında seçim yapabileceksiniz.
                       </span>
                     </div>
                   </div>
@@ -314,7 +319,7 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsEditingTopics(!isEditingTopics)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 ${
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition flex items-center gap-1 cursor-pointer ${
                         isEditingTopics 
                           ? 'bg-blue-600 text-white border-blue-600' 
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
@@ -327,7 +332,7 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                       <button
                         type="button"
                         onClick={handleAddManualTopicRow}
-                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1 cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-sm">add</span>
                         Yeni Konu Ekle
@@ -347,7 +352,7 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                         
                         {isEditingTopics ? (
                           <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                            <div className="sm:col-span-5">
+                            <div className="sm:col-span-6">
                               <input
                                 type="text"
                                 value={topic.topic_name}
@@ -356,36 +361,20 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                                 placeholder="Konu Adı"
                               />
                             </div>
-                            <div className="sm:col-span-3">
+                            <div className="sm:col-span-5">
                               <input
                                 type="text"
                                 value={topic.unit_name || ''}
                                 onChange={e => handleUpdateTopic(index, 'unit_name', e.target.value)}
                                 className="w-full px-2 py-1 rounded border border-slate-200 text-xs text-slate-600"
-                                placeholder="Ünite"
-                              />
-                            </div>
-                            <div className="sm:col-span-3 flex items-center gap-1">
-                              <span className="text-[10px] text-slate-400">Sf:</span>
-                              <input
-                                type="number"
-                                value={topic.page_start}
-                                onChange={e => handleUpdateTopic(index, 'page_start', Number(e.target.value))}
-                                className="w-14 px-1.5 py-1 rounded border border-slate-200 text-xs text-center"
-                              />
-                              <span>-</span>
-                              <input
-                                type="number"
-                                value={topic.page_end}
-                                onChange={e => handleUpdateTopic(index, 'page_end', Number(e.target.value))}
-                                className="w-14 px-1.5 py-1 rounded border border-slate-200 text-xs text-center"
+                                placeholder="Ünite Adı"
                               />
                             </div>
                             <div className="sm:col-span-1 text-right">
                               <button
                                 type="button"
                                 onClick={() => handleDeleteTopic(index)}
-                                className="text-rose-500 hover:text-rose-700 p-1"
+                                className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
                               >
                                 <span className="material-symbols-outlined text-sm">delete</span>
                               </button>
@@ -405,15 +394,10 @@ export const BookCatalogAndAddModal: React.FC<BookCatalogAndAddModalProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className="px-2 py-1 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] font-bold">
-                                Sf: {topic.page_start} - {topic.page_end}
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-800 text-[10px] font-bold">
+                                Hazır Konu
                               </span>
-                              {topic.question_count && (
-                                <span className="px-2 py-1 rounded-md bg-blue-50 text-[#0058be] text-[10px] font-bold">
-                                  ~{topic.question_count} Soru
-                                </span>
-                              )}
                             </div>
                           </>
                         )}

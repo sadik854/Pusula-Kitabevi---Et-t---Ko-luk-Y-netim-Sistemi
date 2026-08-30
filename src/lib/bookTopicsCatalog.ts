@@ -162,6 +162,27 @@ export const POPULAR_PREP_BOOKS: Omit<Book, 'id'>[] = [
     ]
   },
 
+  // --- TÜRK DİLİ VE EDEBİYATI ---
+  {
+    title: 'Limit AYT Türk Dili ve Edebiyatı Soru Bankası',
+    publisher: 'Limit',
+    subject: 'Türk Dili ve Edebiyatı',
+    grade_level: 'yks',
+    total_pages: 350,
+    topics: [
+      { id: 'bt-lim-edb-01', topic_name: 'Edebi Akımlar (Klasisizm, Romantizm, Realizm, Sembolizm)', unit_name: 'Giriş & Akımlar', page_start: 1, page_end: 28, test_count: 5, question_count: 50 },
+      { id: 'bt-lim-edb-02', topic_name: 'Şiir Bilgisi, Nazım Biçimleri & Edebi Sanatlar', unit_name: 'Şiir Bilgisi', page_start: 29, page_end: 72, test_count: 8, question_count: 90 },
+      { id: 'bt-lim-edb-03', topic_name: 'İslamiyet Öncesi ve Geçiş Dönemi Türk Edebiyatı', unit_name: 'Eski Türk Edebiyatı', page_start: 73, page_end: 104, test_count: 6, question_count: 65 },
+      { id: 'bt-lim-edb-04', topic_name: 'Halk Edebiyatı (Anonim, Âşık, Tekke-Tasavvuf)', unit_name: 'Halk Edebiyatı', page_start: 105, page_end: 144, test_count: 7, question_count: 80 },
+      { id: 'bt-lim-edb-05', topic_name: 'Divan Edebiyatı (Nazım Biçimleri, Nesir ve Temsilciler)', unit_name: 'Divan Edebiyatı', page_start: 145, page_end: 196, test_count: 9, question_count: 100 },
+      { id: 'bt-lim-edb-06', topic_name: 'Tanzimat Dönemi Türk Edebiyatı (1. ve 2. Dönem)', unit_name: 'Tanzimat', page_start: 197, page_end: 236, test_count: 7, question_count: 80 },
+      { id: 'bt-lim-edb-07', topic_name: 'Servet-i Fünûn ve Fecr-i Âti Edebiyatı', unit_name: 'Servet-i Fünun', page_start: 237, page_end: 268, test_count: 6, question_count: 70 },
+      { id: 'bt-lim-edb-08', topic_name: 'Millî Edebiyat Dönemi ve Sanatçıları', unit_name: 'Milli Edebiyat', page_start: 269, page_end: 298, test_count: 6, question_count: 70 },
+      { id: 'bt-lim-edb-09', topic_name: 'Cumhuriyet Dönemi Türk Şiiri (Toplumcu, Garip, İkinci Yeni)', unit_name: 'Cumhuriyet Şiiri', page_start: 299, page_end: 326, test_count: 6, question_count: 70 },
+      { id: 'bt-lim-edb-10', topic_name: 'Cumhuriyet Dönemi Türk Romanı, Hikâyesi ve Tiyatrosu', unit_name: 'Cumhuriyet Nesri', page_start: 327, page_end: 350, test_count: 5, question_count: 60 },
+    ]
+  },
+
   // --- LGS 8. SINIF ---
   {
     title: 'Nitelik LGS Süper 8 Matematik',
@@ -302,6 +323,19 @@ export const STANDARD_CURRICULUM_CATALOG: Record<string, { topic: string; unit: 
     { topic: 'Bölgeler ve Ülkeler / Çevre ve Toplum', unit: 'Bölgesel Coğrafya', weight: 1.1 },
     { topic: 'Türkiye\'nin Jeopolitik Konumu & Doğal Afetler', unit: 'Türkiye & Afetler', weight: 1.2 },
   ],
+  'Türk Dili ve Edebiyatı': [
+    { topic: 'Edebi Akımlar (Klasisizm, Romantizm, Realizm, Sembolizm)', unit: 'Giriş', weight: 1.0 },
+    { topic: 'Şiir Bilgisi, Nazım Biçimleri & Edebi Sanatlar', unit: 'Şiir', weight: 1.6 },
+    { topic: 'İslamiyet Öncesi ve Geçiş Dönemi Türk Edebiyatı', unit: 'Eski Türk Edebiyatı', weight: 1.2 },
+    { topic: 'Halk Edebiyatı (Anonim, Âşık, Tekke-Tasavvuf)', unit: 'Halk Edebiyatı', weight: 1.5 },
+    { topic: 'Divan Edebiyatı (Nazım Biçimleri, Nesir ve Temsilciler)', unit: 'Divan Edebiyatı', weight: 1.8 },
+    { topic: 'Tanzimat Dönemi Türk Edebiyatı (1. ve 2. Dönem)', unit: 'Tanzimat', weight: 1.4 },
+    { topic: 'Servet-i Fünûn ve Fecr-i Âti Edebiyatı', unit: 'Servet-i Fünun', weight: 1.3 },
+    { topic: 'Millî Edebiyat Dönemi ve Sanatçıları', unit: 'Milli Edebiyat', weight: 1.4 },
+    { topic: 'Cumhuriyet Dönemi Türk Şiiri (Saf Şiir, Garip, İkinci Yeni, Toplumcu)', unit: 'Cumhuriyet Şiiri', weight: 1.8 },
+    { topic: 'Cumhuriyet Dönemi Türk Romanı ve Hikâyesi', unit: 'Cumhuriyet Romanı', weight: 1.8 },
+    { topic: 'Cumhuriyet Dönemi Tiyatrosu ve Öğretici Metinler', unit: 'Tiyatro & Nesir', weight: 1.2 },
+  ],
   'Fen Bilimleri': [
     { topic: 'Mevsimler ve İklim / İklim ve Hava Hareketleri', unit: '1. Ünite', weight: 1.2 },
     { topic: 'DNA ve Genetik Kod / Kalıtım & Biyoteknoloji', unit: '2. Ünite', weight: 1.6 },
@@ -310,6 +344,22 @@ export const STANDARD_CURRICULUM_CATALOG: Record<string, { topic: string; unit: 
     { topic: 'Basit Makineler (Kaldıraç, Makara, Eğik Düzlem)', unit: '5. Ünite', weight: 1.4 },
     { topic: 'Enerji Dönüşümleri ve Çevre Bilimi (Besin Zinciri)', unit: '6. Ünite', weight: 1.4 },
     { topic: 'Elektrik Yükleri ve Elektrik Enerjisi', unit: '7. Ünite', weight: 1.3 },
+  ],
+  'T.C. İnkılap Tarihi': [
+    { topic: 'Bir Kahraman Doğuyor (Mustafa Kemal’in Hayatı)', unit: '1. Ünite', weight: 1.0 },
+    { topic: 'Milli Uyanış: Bağımsızlık Yolunda Atılan Adımlar', unit: '2. Ünite', weight: 1.5 },
+    { topic: 'Milli Bir Destan: Ya İstiklal Ya Ölüm! (Cepheler)', unit: '3. Ünite', weight: 1.8 },
+    { topic: 'Atatürkçülük ve Çağdaşlaşan Türkiye (İnkılaplar)', unit: '4. Ünite', weight: 1.6 },
+    { topic: 'Demokratikleşme Çabaları ve Dış Politika', unit: '5. Ünite', weight: 1.2 },
+  ],
+  'Vatandaşlık & Anayasa': [
+    { topic: 'Temel Hukuk Kavramları (Hukukun Dalları ve Haklar)', unit: 'Hukuk', weight: 1.2 },
+    { topic: 'Devlet Biçimleri ve Türk Anayasa Tarihi', unit: 'Anayasa', weight: 1.4 },
+    { topic: '1982 Anayasası Temel İlkeleri ve Haklar', unit: 'Anayasa', weight: 1.4 },
+    { topic: 'Yasama Organı (TBMM ve Kanun Yapımı)', unit: 'Yasama', weight: 1.5 },
+    { topic: 'Yürütme Organı (Cumhurbaşkanı ve Bakanlıklar)', unit: 'Yürütme', weight: 1.5 },
+    { topic: 'Yargı Organları ve Mahkemeler', unit: 'Yargı', weight: 1.2 },
+    { topic: 'İdare Hukuku ve Türkiye’nin İdari Yapısı', unit: 'İdare', weight: 1.6 },
   ]
 };
 
