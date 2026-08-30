@@ -56,11 +56,14 @@ function cleanSupabaseUrl(rawUrl?: string | null): string {
   return rawUrl.trim().replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '');
 }
 
+export const DEFAULT_SUPABASE_URL = 'https://xwpwklkogmhreagcnvji.supabase.co';
+export const DEFAULT_SUPABASE_KEY = 'sb_secret_wL9yHpH1z6HB5P3jTXR0gw_dze6NvwG';
+
 // Initialize Supabase Client
 function getSupabaseConfig() {
-  const rawUrl = (import.meta as any).env?.VITE_SUPABASE_URL || localStorage.getItem('akademik_supabase_url') || '';
+  const rawUrl = (import.meta as any).env?.VITE_SUPABASE_URL || localStorage.getItem('akademik_supabase_url') || DEFAULT_SUPABASE_URL;
   const url = cleanSupabaseUrl(rawUrl);
-  const anonKey = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || localStorage.getItem('akademik_supabase_key') || '';
+  const anonKey = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || localStorage.getItem('akademik_supabase_key') || DEFAULT_SUPABASE_KEY;
   return { url, anonKey };
 }
 
@@ -170,6 +173,16 @@ class AcademicDatabase {
 
     // Fetch live data from Supabase on startup
     this.fetchInitialDataFromSupabase();
+
+    // Setup periodic background refresh and on window focus
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', () => {
+        this.fetchInitialDataFromSupabase();
+      });
+      setInterval(() => {
+        this.fetchInitialDataFromSupabase();
+      }, 10000);
+    }
   }
 
   async fetchInitialDataFromSupabase() {
@@ -199,7 +212,7 @@ class AcademicDatabase {
         .from('students')
         .select(`
           id, grade, field, parent_name, parent_phone, parent_relation, coach_id, created_at, phone, email, student_number,
-          profiles:id (full_name, phone, must_change_password, email)
+          profiles:profiles!students_id_fkey (full_name, phone, must_change_password, email)
         `);
 
       if (!stuErr && stuData && stuData.length > 0) {

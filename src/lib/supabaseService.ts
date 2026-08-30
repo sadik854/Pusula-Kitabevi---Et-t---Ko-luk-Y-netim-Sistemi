@@ -11,8 +11,16 @@ export const COACH_UUIDS = {
   ADMIN: '00000000-0000-0000-0000-000000000001',
 };
 
-export function normalizeCoachId(id?: string): string {
-  if (!id) return 'admin';
+export const DEFAULT_SUPABASE_URL = 'https://xwpwklkogmhreagcnvji.supabase.co';
+export const DEFAULT_SUPABASE_KEY = 'sb_secret_wL9yHpH1z6HB5P3jTXR0gw_dze6NvwG';
+
+export function isValidUuid(id?: string): boolean {
+  if (!id) return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+}
+
+export function normalizeCoachId(id?: string): string | null {
+  if (!id || id === 'admin' || !isValidUuid(id)) return null;
   return id;
 }
 
@@ -37,9 +45,9 @@ function cleanSupabaseUrl(rawUrl?: string | null): string {
 }
 
 function getClient(): SupabaseClient | null {
-  const rawUrl = (import.meta as any).env?.VITE_SUPABASE_URL || localStorage.getItem('akademik_supabase_url');
+  const rawUrl = (import.meta as any).env?.VITE_SUPABASE_URL || localStorage.getItem('akademik_supabase_url') || DEFAULT_SUPABASE_URL;
   const url = cleanSupabaseUrl(rawUrl);
-  const key = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || localStorage.getItem('akademik_supabase_key');
+  const key = (import.meta as any).env?.VITE_SUPABASE_ANON_KEY || localStorage.getItem('akademik_supabase_key') || DEFAULT_SUPABASE_KEY;
   if (url && key && url.startsWith('http')) {
     try {
       return createClient(url, key);
@@ -112,8 +120,8 @@ export const supabaseService = {
       const { data, error } = await client
         .from('students')
         .select(`
-          id, grade, field, parent_name, parent_phone, parent_relation, coach_id, created_at,
-          profiles:id (full_name, phone, must_change_password, email)
+          id, grade, field, parent_name, parent_phone, parent_relation, coach_id, created_at, phone, email, student_number,
+          profiles:profiles!students_id_fkey (full_name, phone, must_change_password, email)
         `)
         .order('created_at', { ascending: false });
 
@@ -134,9 +142,9 @@ export const supabaseService = {
         assigned_coach_id: row.coach_id,
         assigned_coach_name: getCoachName(row.coach_id),
         full_name: row.profiles?.full_name || 'Öğrenci',
-        phone: row.profiles?.phone,
-        email: row.profiles?.email,
-        student_number: `2024-${row.id.slice(0, 4)}`,
+        phone: row.phone || row.profiles?.phone,
+        email: row.email || row.profiles?.email,
+        student_number: row.student_number || `2024-${row.id.slice(0, 4)}`,
         school_name: 'Anadolu / Fen Lisesi',
         target_major_or_school: 'Üniversite Hedefi',
         created_at: row.created_at
@@ -158,31 +166,34 @@ export const supabaseService = {
       field: string;
       parentName: string;
       parentPhone: string;
-      coachId: string;
+      coachId?: string;
     }) {
       const client = getClient();
       if (!client) return;
       const id = student.id || crypto.randomUUID();
-      const normalizedCoach = normalizeCoachId(student.coachId);
+      const validCoachId = normalizeCoachId(student.coachId);
 
-      // 1. Insert Profile
-      await client.from('profiles').insert({
+      // 1. Upsert Profile
+      await client.from('profiles').upsert({
         id,
         full_name: student.fullName,
         role: 'student',
         phone: student.phone || '0500 000 0000',
+        email: student.email || undefined,
         must_change_password: true,
-      });
+      }, { onConflict: 'id' });
 
-      // 2. Insert Student
-      const { error } = await client.from('students').insert({
+      // 2. Upsert Student
+      const { error } = await client.from('students').upsert({
         id,
         grade: student.grade,
         field: student.field,
         parent_name: student.parentName,
         parent_phone: student.parentPhone,
-        coach_id: normalizedCoach
-      });
+        coach_id: validCoachId,
+        phone: student.phone || undefined,
+        email: student.email || undefined
+      }, { onConflict: 'id' });
       if (error) console.error('Supabase create student error:', error);
       return id;
     },
@@ -264,8 +275,7 @@ export const supabaseService = {
       const client = getClient();
       if (!client) return [];
       const { data, error } = await client.from('etut_appointments').select(`
-        id, slot_id, teacher_id, student_id, appointment_date, start_time, end_time, student_notes, teacher_feedback, status, created_at,
-        profiles:student_id (full_name)
+        id, slot_id, teacher_id, student_id, appointment_date, start_time, end_time, student_notes, teacher_feedback, status, created_at
       `).order('appointment_date', { ascending: false });
 
       if (error) {
@@ -280,7 +290,7 @@ export const supabaseService = {
         coach_id: row.teacher_id,
         coach_name: getCoachName(row.teacher_id),
         student_id: row.student_id,
-        student_name: row.profiles?.full_name || 'Öğrenci',
+        student_name: 'Öğrenci',
         appointment_date: row.appointment_date,
         date: row.appointment_date,
         start_time: row.start_time,
