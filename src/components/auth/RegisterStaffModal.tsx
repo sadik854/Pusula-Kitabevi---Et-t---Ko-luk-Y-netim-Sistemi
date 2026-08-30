@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { db } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { showToast } from '../common/ToastContainer';
+import { sanitizeInput, validateEmail, validatePasswordStrength, cleanErrorMessage } from '../../lib/security';
 
 interface RegisterStaffModalProps {
   isOpen: boolean;
@@ -21,16 +22,28 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
 
   if (!isOpen) return null;
 
+  const passwordStrength = validatePasswordStrength(password);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (!fullName.trim() || !email.trim() || !password.trim()) {
+    const cleanName = sanitizeInput(fullName).trim();
+    const cleanEmail = sanitizeInput(email).trim().toLowerCase();
+    const cleanPhone = sanitizeInput(phone).trim() || '0544 000 0000';
+    const cleanPassword = password.trim();
+
+    if (!cleanName || !cleanEmail || !cleanPassword) {
       setError('Lütfen Ad Soyad, E-posta adresi ve Şifre alanlarını eksiksiz giriniz.');
       return;
     }
 
-    if (password.trim().length < 4) {
+    if (!validateEmail(cleanEmail)) {
+      setError('Lütfen geçerli bir e-posta adresi giriniz (örn: ornek@pusula.com).');
+      return;
+    }
+
+    if (cleanPassword.length < 4) {
       setError('Şifreniz en az 4 karakter olmalıdır.');
       return;
     }
@@ -38,17 +51,17 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
     try {
       setIsSubmitting(true);
       const created = await db.addStaffProfile({
-        fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        phone: phone.trim() || '0544 000 0000',
+        fullName: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
         role: 'admin',
-        password: password.trim()
+        password: cleanPassword
       });
 
-      showToast('Yönetici Kaydı Başarılı 🎉', `${fullName} olarak veritabanına anlık kaydınız yapıldı.`, 'success');
+      showToast('Yönetici Kaydı Başarılı 🎉', `${cleanName} olarak sisteme kaydınız güvenle yapıldı.`, 'success');
       
       // Auto-login as the new admin
-      await login(created.email, password.trim());
+      await login(created.email, cleanPassword);
 
       setFullName('');
       setEmail('');
@@ -56,7 +69,7 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
       setPassword('');
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Yönetici kaydı oluşturulurken bir hata oluştu.');
+      setError(cleanErrorMessage(err, 'Yönetici kaydı oluşturulurken bir hata oluştu.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -103,27 +116,27 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                Adınız ve Soyadınız *
+                Ad Soyad *
               </label>
               <input
                 type="text"
                 value={fullName}
                 onChange={e => setFullName(e.target.value)}
                 placeholder="Örn: Sadık Şimeklioğlu"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50 font-semibold"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
                 required
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                E-posta Adresi *
+                Kurumsal E-posta Adresi *
               </label>
               <input
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="simeklioglusadik841@gmail.com"
+                placeholder="ornek@pusula.com"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
                 required
               />
@@ -165,6 +178,24 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
                   </span>
                 </button>
               </div>
+
+              {/* Password Strength Meter */}
+              {password.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  <div className="flex gap-1 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full transition-all ${
+                      passwordStrength.score <= 1 ? 'w-1/4 bg-rose-500' :
+                      passwordStrength.score === 2 ? 'w-2/4 bg-amber-500' :
+                      passwordStrength.score === 3 ? 'w-3/4 bg-blue-500' : 'w-full bg-emerald-500'
+                    }`} />
+                  </div>
+                  <p className={`text-[10px] font-semibold ${
+                    passwordStrength.isStrong ? 'text-emerald-700' : 'text-slate-500'
+                  }`}>
+                    {passwordStrength.message}
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="pt-2">

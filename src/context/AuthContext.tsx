@@ -1,19 +1,26 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Profile, Student } from '../types';
 import { db } from '../lib/supabase';
 import { supabaseService } from '../lib/supabaseService';
+import { sanitizeInput, verifyPassword } from '../lib/security';
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_DURATION_MS = 60 * 1000; // 60 seconds lockout
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes inactivity logout
 
 interface AuthContextType {
   currentUser: Profile | null;
   currentStudent: Student | null;
   role: 'admin' | 'coach' | 'student' | 'guest';
   isMustChangePassword: boolean;
-  login: (email: string, pass: string) => Promise<boolean>;
+  login: (email: string, pass: string) => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
   switchDemoUser: (profileId: string) => void;
   completePasswordChange: (newPass: string) => void;
   currentView: string;
   setCurrentView: (view: string) => void;
+  isLockedOut: boolean;
+  lockoutSecondsRemaining: number;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -47,6 +54,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return 'login';
   });
 
+  // Rate Limiting & Brute Force State
+  const [failedAttempts, setFailedAttempts] = useState<number>(0);
+  const [lockoutUntil, setLockoutUntil] = useState<number>(0);
+  const [lockoutSecondsRemaining, setLockoutSecondsRemaining] = useState<number>(0);
+
+  // Inactivity tracking
+  const lastActivityRef = useRef<number>(Date.now());
+
+  // Lockout Countdown Timer
+  useEffect(() => {
+    if (lockoutUntil <= Date.now()) {
+      setLockoutSecondsRemaining(0);
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((lockoutUntil - Date.now()) / 1000));
+      setLockoutSecondsRemaining(remaining);
+      if (remaining <= 0) {
+        setLockoutUntil(0);
+        setFailedAttempts(0);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [lockoutUntil]);
+
+  // Inactivity Auto-Logout Timer (30 minutes)
+  useEffect(() => {
+    if (!currentUser) return;
+
+    const handleUserActivity = () => {
+      lastActivityRef.current = Date.now();
+    };
+
+    window.addEventListener('mousemove', handleUserActivity);
+    window.addEventListener('keydown', handleUserActivity);
+    window.addEventListener('click', handleUserActivity);
+    window.addEventListener('scroll', handleUserActivity);
+
+    const checkInterval = setInterval(() => {
+      if (Date.now() - lastActivityRef.current > INACTIVITY_TIMEOUT_MS) {
+        logout();
+      }
+    }, 60000); // Check every minute
+
+    return () => {
+      window.removeEventListener('mousemove', handleUserActivity);
+      window.removeEventListener('keydown', handleUserActivity);
+      window.removeEventListener('click', handleUserActivity);
+      window.removeEventListener('scroll', handleUserActivity);
+      clearInterval(checkInterval);
+    };
+  }, [currentUser]);
+
   // Track db changes
   useEffect(() => {
     const unsubscribe = db.subscribe(() => {
@@ -79,15 +141,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     : null;
 
   const isMustChangePassword = !!currentUser?.must_change_password;
+  const isLockedOut = lockoutUntil > Date.now();
 
-  const login = async (emailOrInput: string, pass: string): Promise<boolean> => {
-    const query = (emailOrInput || '').trim().toLowerCase();
+  const login = async (emailOrInput: string, pass: string): Promise<{ success: boolean; message?: string }> => {
+    // 1. Check Brute Force Lockout
+    if (lockoutUntil > Date.now()) {
+      const secs = Math.ceil((lockoutUntil - Date.now()) / 1000);
+      return { 
+        success: false, 
+        message: `Çok fazla hatalı giriş denemesi yapıldı. Lütfen ${secs} saniye bekleyiniz.` 
+      };
+    }
+
+    const query = sanitizeInput(emailOrInput).toLowerCase();
     const cleanPass = (pass || '').trim();
     const cleanQuery = query.replace(/[\s\-\(\)\.]/g, '');
 
-    if (!query) return false;
+    if (!query || !cleanPass) {
+      return { success: false, message: 'Lütfen kullanıcı adı / e-posta ve şifrenizi giriniz.' };
+    }
 
-    // 1. Search in local db.profiles
+    // 2. Search in local db.profiles
     let found = db.profiles.find(p => {
       const emailMatch = p.email && p.email.trim().toLowerCase() === query;
       const nameMatch = p.full_name && p.full_name.trim().toLowerCase() === query;
@@ -96,7 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return (emailMatch || nameMatch || phoneMatch);
     });
 
-    // 2. If not found locally, fetch directly from Supabase
+    // 3. If not found locally, fetch directly from Supabase
     if (!found) {
       try {
         const allProfiles = await supabaseService.profiles.getAll();
@@ -117,16 +191,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
         }
       } catch (err) {
-        console.warn('Supabase login sync error:', err);
+        // Safe logging without leaking details
       }
     }
 
     if (found) {
-      // If password_text is set, verify password
-      const expectedPass = (found.password_text || '').trim();
-      if (expectedPass && cleanPass && expectedPass !== cleanPass) {
-        return false;
+      // 4. Cryptographic Password Verification
+      const isMatch = await verifyPassword(cleanPass, found.password_text);
+      if (!isMatch) {
+        const newAttempts = failedAttempts + 1;
+        setFailedAttempts(newAttempts);
+        if (newAttempts >= MAX_FAILED_ATTEMPTS) {
+          const lockTime = Date.now() + LOCKOUT_DURATION_MS;
+          setLockoutUntil(lockTime);
+          setLockoutSecondsRemaining(60);
+          return { 
+            success: false, 
+            message: '5 kez hatalı şifre girildi. Güvenlik nedeniyle hesap 60 saniye süreyle kilitlendi.' 
+          };
+        }
+        return { 
+          success: false, 
+          message: `Şifre hatalı. Kalan deneme hakkınız: ${MAX_FAILED_ATTEMPTS - newAttempts}` 
+        };
       }
+
+      // Successful login - reset brute-force counters
+      setFailedAttempts(0);
+      setLockoutUntil(0);
+      lastActivityRef.current = Date.now();
 
       setCurrentUser(found);
       try {
@@ -138,12 +231,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         setCurrentView('dashboard');
       }
-      return true;
+      return { success: true };
     }
-    return false;
+
+    // User not found
+    const newAttempts = failedAttempts + 1;
+    setFailedAttempts(newAttempts);
+    if (newAttempts >= MAX_FAILED_ATTEMPTS) {
+      const lockTime = Date.now() + LOCKOUT_DURATION_MS;
+      setLockoutUntil(lockTime);
+      setLockoutSecondsRemaining(60);
+      return { 
+        success: false, 
+        message: '5 kez hatalı giriş denemesi yapıldı. Sistem 60 saniye kilitlendi.' 
+      };
+    }
+
+    return { 
+      success: false, 
+      message: `Kullanıcı bulunamadı veya şifre hatalı. Kalan deneme hakkı: ${MAX_FAILED_ATTEMPTS - newAttempts}` 
+    };
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setCurrentUser(null);
     try {
       sessionStorage.removeItem('akademik_active_user_id');
@@ -152,7 +262,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('akademik_current_view');
     } catch {}
     setCurrentView('login');
-  };
+  }, []);
 
   const switchDemoUser = (profileId: string) => {
     const found = db.profiles.find(p => p.id === profileId);
@@ -168,7 +278,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const completePasswordChange = (newPass: string) => {
     if (currentUser) {
-      db.changePassword(currentUser.id, newPass);
+      db.changePassword(currentUser.id, sanitizeInput(newPass));
       const updated = db.profiles.find(p => p.id === currentUser.id);
       if (updated) setCurrentUser(updated);
     }
@@ -189,6 +299,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         completePasswordChange,
         currentView,
         setCurrentView,
+        isLockedOut,
+        lockoutSecondsRemaining,
       }}
     >
       {children}
@@ -203,3 +315,4 @@ export const useAuth = () => {
   }
   return context;
 };
+

@@ -25,7 +25,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'attendance', label: 'Günlük Yoklama', icon: 'fact_check' },
     { id: 'exams', label: 'Deneme Sınavları', icon: 'quiz' },
     { id: 'finance', label: 'Muhasebe & Veli CRM', icon: 'account_balance_wallet' },
-    { id: 'settings', label: 'Sistem Ayarları', icon: 'settings' },
+    ...(currentUser?.role === 'admin' ? [{ id: 'settings', label: 'Sistem Ayarları', icon: 'settings' }] : []),
   ];
 
   const sidebarContent = (

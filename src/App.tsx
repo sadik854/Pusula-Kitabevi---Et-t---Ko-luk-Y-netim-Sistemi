@@ -77,7 +77,27 @@ const MainContent: React.FC = () => {
             {activeTab === 'attendance' && <AttendanceView />}
             {activeTab === 'exams' && <ExamsView />}
             {activeTab === 'finance' && <FinanceView />}
-            {activeTab === 'settings' && <SettingsView />}
+            {activeTab === 'settings' && (
+              currentUser.role === 'admin' ? (
+                <SettingsView />
+              ) : (
+                <div className="p-12 bg-white rounded-3xl border border-slate-200 text-center max-w-md mx-auto my-8 shadow-xs">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
+                    <span className="material-symbols-outlined text-3xl">admin_panel_settings</span>
+                  </div>
+                  <h3 className="text-base font-bold text-slate-900">Yönetici Yetkisi Gerekli</h3>
+                  <p className="text-xs text-slate-500 mt-1.5">
+                    Sistem ayarları ve personel yönetimi sayfalarına yalnızca <strong>Yönetici (Admin)</strong> rolündeki hesaplar erişebilir.
+                  </p>
+                  <button
+                    onClick={() => setActiveTab('overview')}
+                    className="mt-4 px-4 py-2 bg-[#0058be] text-white text-xs font-bold rounded-xl transition hover:bg-[#00479e] cursor-pointer"
+                  >
+                    Ana Sayfaya Dön
+                  </button>
+                </div>
+              )
+            )}
           </div>
         </main>
 

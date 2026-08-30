@@ -6,6 +6,7 @@ import {
   TeacherEtutSlot, EtutAppointment,
   AttendanceStatus, AssignmentStatus, AppointmentStatus, CallResult
 } from '../types';
+import { sanitizeInput } from './security';
 
 export const COACH_UUIDS = {
   ADMIN: '00000000-0000-0000-0000-000000000001',
@@ -176,25 +177,25 @@ export const supabaseService = {
       // 1. Upsert Profile
       await client.from('profiles').upsert({
         id,
-        full_name: student.fullName,
+        full_name: sanitizeInput(student.fullName),
         role: 'student',
-        phone: student.phone || '0500 000 0000',
-        email: student.email || undefined,
+        phone: sanitizeInput(student.phone) || '0500 000 0000',
+        email: student.email ? sanitizeInput(student.email).toLowerCase() : undefined,
         must_change_password: true,
       }, { onConflict: 'id' });
 
       // 2. Upsert Student
       const { error } = await client.from('students').upsert({
         id,
-        grade: student.grade,
-        field: student.field,
-        parent_name: student.parentName,
-        parent_phone: student.parentPhone,
+        grade: sanitizeInput(student.grade),
+        field: sanitizeInput(student.field),
+        parent_name: sanitizeInput(student.parentName),
+        parent_phone: sanitizeInput(student.parentPhone),
         coach_id: validCoachId,
-        phone: student.phone || undefined,
-        email: student.email || undefined
+        phone: student.phone ? sanitizeInput(student.phone) : undefined,
+        email: student.email ? sanitizeInput(student.email).toLowerCase() : undefined
       }, { onConflict: 'id' });
-      if (error) console.error('Supabase create student error:', error);
+      if (error) console.warn('Supabase create student notice');
       return id;
     },
     async delete(studentId: string) {

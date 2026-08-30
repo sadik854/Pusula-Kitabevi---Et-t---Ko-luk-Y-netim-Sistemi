@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/supabase';
+import { sanitizeInput, verifyPassword } from '../../lib/security';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { RegisterStaffModal } from './RegisterStaffModal';
 
 export const LoginView: React.FC = () => {
-  const { login, switchDemoUser, setCurrentView } = useAuth();
+  const { login, switchDemoUser, setCurrentView, isLockedOut, lockoutSecondsRemaining } = useAuth();
   const [activeTab, setActiveTab] = useState<'staff' | 'student'>('staff');
   const [, setRefresh] = useState(0);
 
@@ -34,12 +35,13 @@ export const LoginView: React.FC = () => {
 
   const handleStaffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLockedOut) return;
     setError('');
     setIsSubmitting(true);
     try {
-      const success = await login(email, password);
-      if (!success) {
-        setError('E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+      const res = await login(email, password);
+      if (!res.success) {
+        setError(res.message || 'E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
       }
     } catch (err: any) {
       setError(err?.message || 'Giriş yapılırken bir hata oluştu.');
@@ -48,10 +50,10 @@ export const LoginView: React.FC = () => {
     }
   };
 
-  const handleStudentSubmit = (e: React.FormEvent) => {
+  const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStudentError('');
-    const rawQuery = studentIdentity.trim();
+    const rawQuery = sanitizeInput(studentIdentity).trim();
     const query = rawQuery.toLowerCase();
     const cleanQuery = rawQuery.replace(/[\s\-\(\)]/g, '');
 
@@ -83,7 +85,8 @@ export const LoginView: React.FC = () => {
           setStudentError('Lütfen oluşturduğunuz şifrenizi giriniz.');
           return;
         }
-        if (studentPassword.trim() !== profile.password_text) {
+        const isMatch = await verifyPassword(studentPassword.trim(), profile.password_text);
+        if (!isMatch) {
           setStudentError('Girdiğiniz öğrenci şifresi hatalı. Lütfen kontrol ediniz veya "Şifremi Yenile" butonunu kullanınız.');
           return;
         }
@@ -170,7 +173,23 @@ export const LoginView: React.FC = () => {
                 </div>
               )}
 
-              {error && (
+              {isLockedOut && (
+                <div className="mb-4 p-4 bg-amber-500/10 border border-amber-500/30 text-amber-900 rounded-2xl flex items-start gap-3 shadow-xs animate-pulse">
+                  <span className="material-symbols-outlined text-amber-600 text-xl shrink-0 mt-0.5">lock_clock</span>
+                  <div>
+                    <strong className="block font-bold text-amber-950 text-xs mb-0.5">Güvenlik Kilidi Devrede</strong>
+                    <p className="text-xs text-amber-800">
+                      Çok fazla ardışık hatalı giriş denemesi yapıldı. Güvenliğiniz için sistem geçici olarak kilitlenmiştir.
+                    </p>
+                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-600/20 text-amber-900 rounded-lg text-xs font-bold">
+                      <span className="material-symbols-outlined text-sm">timer</span>
+                      <span>Kalan Süre: {lockoutSecondsRemaining} saniye</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {error && !isLockedOut && (
                 <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                   <span className="material-symbols-outlined text-sm">error</span>
                   <span>{error}</span>
@@ -189,7 +208,8 @@ export const LoginView: React.FC = () => {
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       placeholder="E-posta adresi veya Kurumsal Cep Tel"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
+                      disabled={isLockedOut || isSubmitting}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50 disabled:opacity-50"
                       required
                     />
                   </div>
@@ -216,7 +236,8 @@ export const LoginView: React.FC = () => {
                       value={password}
                       onChange={e => setPassword(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
+                      disabled={isLockedOut || isSubmitting}
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50 disabled:opacity-50"
                       required
                     />
                     <button
@@ -233,13 +254,18 @@ export const LoginView: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] disabled:opacity-60 text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+                  disabled={isSubmitting || isLockedOut}
+                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
                       <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       <span>Doğrulanıyor...</span>
+                    </>
+                  ) : isLockedOut ? (
+                    <>
+                      <span className="material-symbols-outlined text-lg">lock_clock</span>
+                      <span>Kilitli ({lockoutSecondsRemaining}s)</span>
                     </>
                   ) : (
                     <>
