@@ -63,10 +63,21 @@ export const supabaseService = {
       }
       return data || [];
     },
-    async updatePassword(profileId: string, mustChange: boolean = false) {
+    async updatePassword(profileId: string, newPassword?: string, mustChange: boolean = false) {
       const client = getClient();
       if (!client) return;
-      await client.from('profiles').update({ must_change_password: mustChange }).eq('id', profileId);
+      const updateData: any = { must_change_password: mustChange };
+      if (newPassword) updateData.password_text = newPassword;
+      await client.from('profiles').update(updateData).eq('id', profileId);
+    },
+    async sendPasswordResetEmail(email: string) {
+      const client = getClient();
+      if (!client) return { success: false, message: 'Supabase bağlantısı kurulamadı.' };
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}`,
+      });
+      if (error) return { success: false, message: error.message };
+      return { success: true, message: 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.' };
     },
     async create(profile: Profile) {
       const client = getClient();

@@ -16,6 +16,8 @@ export const LoginView: React.FC = () => {
 
   // Student login fields
   const [studentIdentity, setStudentIdentity] = useState('');
+  const [studentPassword, setStudentPassword] = useState('');
+  const [showStudentPassword, setShowStudentPassword] = useState(false);
   const [studentError, setStudentError] = useState('');
 
   // Modals
@@ -57,8 +59,21 @@ export const LoginView: React.FC = () => {
     });
 
     if (foundStudent) {
-      // Find or assign profile
       const profId = foundStudent.profile_id || foundStudent.id;
+      const profile = db.profiles.find(p => p.id === profId);
+
+      // If student has created a password (must_change_password is false and password_text is set)
+      if (profile && !profile.must_change_password && profile.password_text) {
+        if (!studentPassword.trim()) {
+          setStudentError('Lütfen oluşturduğunuz şifrenizi giriniz.');
+          return;
+        }
+        if (studentPassword.trim() !== profile.password_text) {
+          setStudentError('Girdiğiniz öğrenci şifresi hatalı. Lütfen kontrol ediniz veya "Şifremi Yenile" butonunu kullanınız.');
+          return;
+        }
+      }
+
       switchDemoUser(profId);
       setCurrentView('student-portal');
     } else {
@@ -227,7 +242,7 @@ export const LoginView: React.FC = () => {
               <form onSubmit={handleStudentSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Öğrenci Telefon Numarası veya Öğrenci No
+                    Öğrenci Telefon Numarası veya Öğrenci No *
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3.5 top-3 text-slate-400 text-lg">phone_iphone</span>
@@ -236,27 +251,52 @@ export const LoginView: React.FC = () => {
                       value={studentIdentity}
                       onChange={e => setStudentIdentity(e.target.value)}
                       placeholder="Örn: 0544 987 6543 veya 2024-041"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50 font-medium"
                       required
                     />
                   </div>
-                  <div className="flex justify-between items-center mt-1.5">
-                    <p className="text-[11px] text-slate-500">
-                      Kayıtlı cep telefonunuzla portala bağlanın.
-                    </p>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="block text-xs font-bold text-slate-700">
+                      Öğrenci Şifresi
+                    </label>
                     <button
                       type="button"
                       onClick={() => setIsForgotPasswordOpen(true)}
-                      className="text-[11px] font-semibold text-[#0058be] hover:underline shrink-0"
+                      className="text-[11px] font-semibold text-[#0058be] hover:underline"
                     >
-                      Şifremi Sıfırla
+                      Şifremi Unuttum / Yenile
                     </button>
                   </div>
+                  <div className="relative">
+                    <span className="material-symbols-outlined absolute left-3.5 top-3 text-slate-400 text-lg">lock</span>
+                    <input
+                      type={showStudentPassword ? 'text' : 'password'}
+                      value={studentPassword}
+                      onChange={e => setStudentPassword(e.target.value)}
+                      placeholder="Belirlediğiniz Şifreniz (İlk girişte boş bırakılabilir)"
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] focus:border-transparent text-sm bg-slate-50/50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowStudentPassword(!showStudentPassword)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-0.5"
+                    >
+                      <span className="material-symbols-outlined text-lg">
+                        {showStudentPassword ? 'visibility_off' : 'visibility'}
+                      </span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    İlk girişinizde sistem size otomatik yeni şifre oluşturma ekranı getirecektir.
+                  </p>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg">school</span>
                   Öğrenci Portalına Giriş Yap

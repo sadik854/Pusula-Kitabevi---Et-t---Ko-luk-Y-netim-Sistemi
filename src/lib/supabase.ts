@@ -1325,15 +1325,15 @@ class AcademicDatabase {
   }
 
   // --- Profile Password Change ---
-  changePassword(profileId: string, _newPass: string) {
+  changePassword(profileId: string, newPass: string) {
     this.profiles = this.profiles.map(p => {
       if (p.id === profileId) {
-        return { ...p, must_change_password: false };
+        return { ...p, password_text: newPass, must_change_password: false };
       }
       return p;
     });
     saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
-    supabaseService.profiles.updatePassword(profileId, false).catch(err => console.warn('Supabase async pass change:', err));
+    supabaseService.profiles.updatePassword(profileId, newPass, false).catch(err => console.warn('Supabase async pass change:', err));
     this.notify();
   }
 }

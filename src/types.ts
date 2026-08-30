@@ -22,6 +22,7 @@ export interface Profile {
   role: UserRole;
   phone: string;
   must_change_password: boolean;
+  password_text?: string;
   email?: string;
   avatar_url?: string;
   created_at: string;
