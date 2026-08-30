@@ -38,12 +38,13 @@ const STORAGE_KEYS = {
   ETUT_APPOINTMENTS: 'pusula_db_etut_appointments',
 };
 
-const CURRENT_STORAGE_VERSION = 'pusula_db_prod_clean_v1';
+const CURRENT_STORAGE_VERSION = 'pusula_db_clean_active_admin_v2';
 try {
   const version = localStorage.getItem('akademik_db_storage_version');
   if (version !== CURRENT_STORAGE_VERSION) {
     // Clear legacy mock data caches from localStorage
     Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key));
+    localStorage.removeItem('akademik_active_user_id');
     localStorage.setItem('akademik_db_storage_version', CURRENT_STORAGE_VERSION);
   }
 } catch {
@@ -262,7 +263,19 @@ class AcademicDatabase {
     this.listeners.forEach(fn => fn());
   }
 
+  deleteAllUsers() {
+    this.profiles = [];
+    this.students = [];
+    saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+    saveStoredData(STORAGE_KEYS.STUDENTS, this.students);
+    try {
+      localStorage.removeItem('akademik_active_user_id');
+    } catch {}
+    this.notify();
+  }
+
   clearAllData() {
+    this.profiles = [];
     this.students = [];
     this.studentBooks = [];
     this.assignments = [];
@@ -273,8 +286,10 @@ class AcademicDatabase {
     this.installments = [];
     this.parentCalls = [];
     this.smsLogs = [];
+    this.etutSlots = [];
     this.etutAppointments = [];
 
+    saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
     saveStoredData(STORAGE_KEYS.STUDENTS, this.students);
     saveStoredData(STORAGE_KEYS.STUDENT_BOOKS, this.studentBooks);
     saveStoredData(STORAGE_KEYS.ASSIGNMENTS, this.assignments);
@@ -285,6 +300,7 @@ class AcademicDatabase {
     saveStoredData(STORAGE_KEYS.INSTALLMENTS, this.installments);
     saveStoredData(STORAGE_KEYS.PARENT_CALLS, this.parentCalls);
     saveStoredData(STORAGE_KEYS.SMS_LOGS, this.smsLogs);
+    saveStoredData(STORAGE_KEYS.ETUT_SLOTS, this.etutSlots);
     saveStoredData(STORAGE_KEYS.ETUT_APPOINTMENTS, this.etutAppointments);
 
     this.notify();

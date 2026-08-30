@@ -26,7 +26,7 @@ export const EtutAppointmentsView: React.FC = () => {
   const [completionNotes, setCompletionNotes] = useState('');
 
   // Add Slot Form State
-  const [slotCoachId, setSlotCoachId] = useState(currentUser?.id?.includes('coach-02') ? 'prof-coach-02' : 'prof-coach-01');
+  const [slotCoachId, setSlotCoachId] = useState(currentUser?.id || db.profiles.find(p => p.role === 'admin' || p.role === 'coach')?.id || 'admin');
   const [slotDay, setSlotDay] = useState<'Pazartesi' | 'Salı' | 'Çarşamba' | 'Perşembe' | 'Cuma' | 'Cumartesi' | 'Pazar'>('Salı');
   const [slotStartTime, setSlotStartTime] = useState('16:30');
   const [slotEndTime, setSlotEndTime] = useState('17:15');
@@ -67,7 +67,7 @@ export const EtutAppointmentsView: React.FC = () => {
   const handleCreateSlot = (e: React.FormEvent) => {
     e.preventDefault();
     const coach = db.profiles.find(p => p.id === slotCoachId);
-    const coachName = coach?.full_name || 'Öğretmen';
+    const coachName = coach?.full_name || currentUser?.full_name || 'Yönetici';
 
     db.addEtutSlot({
       coach_id: slotCoachId,
@@ -108,45 +108,43 @@ export const EtutAppointmentsView: React.FC = () => {
       start_time: slot.start_time,
       end_time: slot.end_time,
       subject: slot.subject,
-      topic_or_notes: manualTopic || 'Öğretmen tarafından oluşturulan birebir etüt.',
+      topic_or_notes: manualTopic || 'Rehberlik / Soru Çözümü'
     });
 
     if (result.success) {
-      showToast('Randevu Oluşturuldu', `${student.full_name} için ${manualDate} saat ${slot.start_time} randevusu kaydedildi.`, 'success');
       setIsBookManualModalOpen(false);
       setManualTopic('');
+      showToast('Randevu Oluşturuldu', `${student.full_name} için ${manualDate} saat ${slot.start_time} randevusu kaydedildi.`, 'success');
     } else {
-      showToast('Çakışma Uyarısı', result.message, 'error');
+      showToast('Çakışma / Hata', result.message, 'error');
     }
   };
 
-  const handleCompleteAppointmentSubmit = (e: React.FormEvent) => {
+  const handleCancelAppointment = (aptId: string | number) => {
+    const reason = prompt('Lütfen iptal gerekçesini giriniz:');
+    if (reason !== null) {
+      db.cancelEtutAppointment(aptId, reason);
+      showToast('Randevu İptal Edildi', 'Etüt randevusu iptal edildi ve veliye SMS gönderildi.', 'info');
+    }
+  };
+
+  const handleCompleteAppointment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!completingAppointment) return;
-
     db.completeEtutAppointment(completingAppointment.id, completionNotes);
-    showToast('Etüt Tamamlandı', `${completingAppointment.student_name} ile olan birebir etüt notu kaydedildi.`, 'success');
     setCompletingAppointment(null);
     setCompletionNotes('');
+    showToast('Etüt Tamamlandı', 'Etüt değerlendirme notları başarıyla kaydedildi.', 'success');
   };
 
-  const handleSendReminderSms = (apt: EtutAppointment) => {
-    const student = students.find(s => s.id === apt.student_id);
-    if (!student) return;
-
-    const msg = `Hatırlatma: ${student.full_name} öğrencimizin ${apt.date} (${apt.day_of_week}) saat ${apt.start_time} itibariyle ${apt.coach_name} ile birebir ${apt.subject} etüdü vardır. Pusula Kitabevi`;
-    db.logSms(student.parent_phone, student.parent_name, msg, 'general');
-    showToast('SMS Hatırlatması İletildi', `${student.parent_name} velisine randevu saati SMS ile bildirildi.`, 'info');
-  };
-
-  const daysList: ('Pazartesi' | 'Salı' | 'Çarşamba' | 'Perşembe' | 'Cuma' | 'Cumartesi' | 'Pazar')[] = [
+  const daysList: Array<'Pazartesi' | 'Salı' | 'Çarşamba' | 'Perşembe' | 'Cuma' | 'Cumartesi' | 'Pazar'> = [
     'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       
-      {/* Top Header Card */}
+      {/* Header Banner */}
       <div className="bg-gradient-to-r from-[#091426] via-[#0f2347] to-[#0058be] text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -158,21 +156,21 @@ export const EtutAppointmentsView: React.FC = () => {
               Birebir Etüt & Ders Randevu Modülü
             </h1>
             <p className="text-xs sm:text-sm text-blue-100/80 leading-relaxed">
-              <strong>Selin Aydın (Öğretmen 1)</strong> ve <strong>Barış Deniz (Öğretmen 2)</strong> haftalık boş etüt saatlerini sisteme tanımlar. Öğrenciler portaldan çakışmasız randevularını seçip koçluğa katılır.
+              Yetkili öğretmenler ve yöneticiler haftalık boş etüt saatlerini sisteme tanımlar. Öğrenciler portaldan çakışmasız randevularını seçip koçluğa katılır.
             </p>
           </div>
 
           <div className="flex flex-wrap sm:flex-nowrap gap-2.5 shrink-0">
             <button
               onClick={() => setIsAddSlotModalOpen(true)}
-              className="px-4 py-2.5 rounded-2xl bg-white text-[#091426] hover:bg-blue-50 font-bold text-xs transition shadow-lg flex items-center gap-2"
+              className="px-4 py-2.5 rounded-2xl bg-white text-[#091426] hover:bg-blue-50 font-bold text-xs transition shadow-lg flex items-center gap-2 cursor-pointer"
             >
               <span className="material-symbols-outlined text-lg text-[#0058be]">add_alarm</span>
               Boş Saat Tanımla
             </button>
             <button
               onClick={() => setIsBookManualModalOpen(true)}
-              className="px-4 py-2.5 rounded-2xl bg-[#0058be] hover:bg-blue-600 border border-blue-400/40 text-white font-bold text-xs transition shadow-lg flex items-center gap-2"
+              className="px-4 py-2.5 rounded-2xl bg-[#0058be] hover:bg-blue-600 border border-blue-400/40 text-white font-bold text-xs transition shadow-lg flex items-center gap-2 cursor-pointer"
             >
               <span className="material-symbols-outlined text-lg">event_available</span>
               Manuel Randevu Yaz
@@ -192,7 +190,7 @@ export const EtutAppointmentsView: React.FC = () => {
             <span className="text-2xl font-black text-slate-900">{totalSlots}</span>
             <span className="text-xs font-semibold text-emerald-600">({activeSlotsCount} Aktif)</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Selin H. & Barış H. toplam slot</p>
+          <p className="text-[11px] text-slate-400 mt-1">Haftalık tanımlı etüt seansları</p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
@@ -221,14 +219,14 @@ export const EtutAppointmentsView: React.FC = () => {
 
         <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500">Ortak Öğretmen Havuzu</span>
+            <span className="text-xs font-bold text-slate-500">Aktif Yönetici & Koçlar</span>
             <span className="p-2 rounded-xl bg-purple-50 text-purple-600 material-symbols-outlined text-xl">diversity_3</span>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-black text-slate-900">2</span>
-            <span className="text-xs font-semibold text-purple-600">Selin H. & Barış H.</span>
+            <span className="text-2xl font-black text-slate-900">{db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length}</span>
+            <span className="text-xs font-semibold text-purple-600">Yetkili Personel</span>
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Çapraz etüt & koçluk desteği</p>
+          <p className="text-[11px] text-slate-400 mt-1">Etüt & koçluk kadrosu</p>
         </div>
       </div>
 
@@ -269,23 +267,29 @@ export const EtutAppointmentsView: React.FC = () => {
             {/* Coach Filter Chips */}
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">
-                Öğretmen:
+                Öğretmen / Koç:
               </span>
-              {[
-                { id: 'all', label: 'Tümü' },
-                { id: 'prof-coach-01', label: 'Selin Aydın (Öğrt 1)' },
-                { id: 'prof-coach-02', label: 'Barış Deniz (Öğrt 2)' },
-              ].map(chip => (
+              <button
+                onClick={() => setSelectedCoachFilter('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  selectedCoachFilter === 'all'
+                    ? 'bg-[#0058be] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Tümü
+              </button>
+              {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(chip => (
                 <button
                   key={chip.id}
                   onClick={() => setSelectedCoachFilter(chip.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                     selectedCoachFilter === chip.id
                       ? 'bg-[#0058be] text-white shadow-2xs'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  {chip.label}
+                  {chip.full_name} ({chip.role === 'admin' ? 'Yönetici' : 'Koç'})
                 </button>
               ))}
             </div>
@@ -626,14 +630,18 @@ export const EtutAppointmentsView: React.FC = () => {
             <form onSubmit={handleCreateSlot} className="space-y-4 mt-4 text-xs">
               
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Öğretmen (Koç)</label>
+                <label className="block font-bold text-slate-700 mb-1">Öğretmen (Koç / Yönetici)</label>
                 <select
                   value={slotCoachId}
                   onChange={e => setSlotCoachId(e.target.value)}
                   className="w-full p-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-[#0058be] font-semibold"
                 >
-                  <option value="prof-coach-01">Selin Aydın (Öğretmen 1) - Matematik / Koçluk</option>
-                  <option value="prof-coach-02">Barış Deniz (Öğretmen 2) - Fizik & Fen / Koçluk</option>
+                  {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(c => (
+                    <option key={c.id} value={c.id}>{c.full_name} ({c.role === 'admin' ? 'Yönetici' : 'Koç'})</option>
+                  ))}
+                  {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length === 0 && (
+                    <option value="admin">Yönetici</option>
+                  )}
                 </select>
               </div>
 

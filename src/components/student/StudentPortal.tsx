@@ -386,27 +386,33 @@ export const StudentPortal: React.FC = () => {
                 Birebir Etüt & Koçluk Randevusu Al
               </h3>
               <p className="text-xs text-slate-400">
-                Selin Hoca ve Barış Hoca'nın boş saatlerinden randevu alarak takıldığın soruları çözdürebilir veya koçluk görüşmesi yapabilirsin.
+                Öğretmenlerimizin ve yöneticilerimizin boş saatlerinden randevu alarak takıldığın soruları çözdürebilir veya koçluk görüşmesi yapabilirsin.
               </p>
             </div>
 
             {/* Teacher Selection Filter */}
             <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { id: 'all', label: 'Tüm Öğretmenler' },
-                { id: 'prof-coach-01', label: 'Selin Hoca (Matematik)' },
-                { id: 'prof-coach-02', label: 'Barış Hoca (Fizik/Fen)' },
-              ].map(chip => (
+              <button
+                onClick={() => setSelectedEtutCoachFilter('all')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  selectedEtutCoachFilter === 'all'
+                    ? 'bg-[#0058be] text-white shadow-2xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                Tüm Öğretmenler
+              </button>
+              {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(chip => (
                 <button
                   key={chip.id}
                   onClick={() => setSelectedEtutCoachFilter(chip.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                     selectedEtutCoachFilter === chip.id
                       ? 'bg-[#0058be] text-white shadow-2xs'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  {chip.label}
+                  {chip.full_name}
                 </button>
               ))}
             </div>
@@ -512,8 +518,6 @@ export const StudentPortal: React.FC = () => {
                 const isBooked = db.etutAppointments.some(
                   a => a.slot_id === slot.id && a.date === nextDate && a.status === 'scheduled'
                 );
-                const isSelin = slot.coach_id === 'prof-coach-01';
-
                 return (
                   <div
                     key={slot.id}
@@ -525,9 +529,7 @@ export const StudentPortal: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                          isSelin ? 'bg-blue-100 text-blue-800' : 'bg-indigo-100 text-indigo-800'
-                        }`}>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">
                           {slot.coach_name}
                         </span>
 

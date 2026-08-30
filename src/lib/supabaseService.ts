@@ -9,24 +9,26 @@ import {
 
 export const COACH_UUIDS = {
   ADMIN: '00000000-0000-0000-0000-000000000001',
-  SELIN: '11111111-1111-1111-1111-111111111111',
-  BARIS: '22222222-2222-2222-2222-222222222222',
 };
 
 export function normalizeCoachId(id?: string): string {
-  if (!id) return COACH_UUIDS.SELIN;
-  if (id === 'prof-coach-01' || id === COACH_UUIDS.SELIN || id.toLowerCase().includes('selin')) return COACH_UUIDS.SELIN;
-  if (id === 'prof-coach-02' || id === COACH_UUIDS.BARIS || id.toLowerCase().includes('baris')) return COACH_UUIDS.BARIS;
-  if (id === 'prof-admin-01' || id === COACH_UUIDS.ADMIN || id.toLowerCase().includes('admin')) return COACH_UUIDS.ADMIN;
+  if (!id) return 'admin';
   return id;
 }
 
 export function getCoachName(coachId?: string): string {
-  const normalized = normalizeCoachId(coachId);
-  if (normalized === COACH_UUIDS.SELIN) return 'Selin Aydın (Öğretmen 1)';
-  if (normalized === COACH_UUIDS.BARIS) return 'Barış Deniz (Öğretmen 2)';
-  if (normalized === COACH_UUIDS.ADMIN) return 'Dr. Kerem Aksoy (Yönetici)';
-  return 'Rehber Öğretmen';
+  if (!coachId) return 'Yönetici';
+  try {
+    const raw = localStorage.getItem('akademik_db_profiles');
+    if (raw) {
+      const profiles: Profile[] = JSON.parse(raw);
+      const found = profiles.find(p => p.id === coachId);
+      if (found) return found.full_name;
+    }
+  } catch {
+    // fallback
+  }
+  return 'Yönetici';
 }
 
 function cleanSupabaseUrl(rawUrl?: string | null): string {

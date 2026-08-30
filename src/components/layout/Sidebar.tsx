@@ -87,102 +87,76 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer / User Profile & Role Switcher */}
       <div className="p-4 border-t border-slate-800 bg-[#060e1b]">
-        {/* Quick User Switcher */}
+        {/* Quick Registered Staff Switcher (if more than 1) */}
+        {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length > 1 && (
+          <div className="mb-3">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                Kayıtlı Yöneticiler
+              </label>
+            </div>
+            <div className="flex flex-col gap-1">
+              {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(staff => (
+                <button
+                  key={staff.id}
+                  title={staff.full_name}
+                  onClick={() => {
+                    switchDemoUser(staff.id);
+                    if (onCloseMobile) onCloseMobile();
+                  }}
+                  className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition border truncate flex items-center gap-1.5 cursor-pointer ${
+                    currentUser?.id === staff.id
+                      ? 'bg-blue-950 text-blue-200 border-blue-500/80 shadow-xs'
+                      : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                  <span className="truncate">{staff.full_name} ({staff.role === 'admin' ? 'Yönetici' : 'Koç'})</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Student Portal Switcher */}
         <div className="mb-3">
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-              Kullanıcı / Rol Değiştir
-            </label>
-          </div>
-          <div className="grid grid-cols-2 gap-1 mb-1">
-            <button
-              title="Öğretmen & Koç (Selin Aydın)"
-              onClick={() => {
-                switchDemoUser('prof-coach-01');
-                if (onCloseMobile) onCloseMobile();
-              }}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition border truncate flex items-center gap-1 ${
-                currentUser?.id === 'prof-coach-01'
-                  ? 'bg-blue-950 text-blue-200 border-blue-500/80 shadow-xs'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-              <span className="truncate">Selin Aydın (Koç)</span>
-            </button>
-
-            <button
-              title="Öğretmen & Koç (Barış Deniz)"
-              onClick={() => {
-                switchDemoUser('prof-coach-02');
-                if (onCloseMobile) onCloseMobile();
-              }}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition border truncate flex items-center gap-1 ${
-                currentUser?.id === 'prof-coach-02'
-                  ? 'bg-indigo-950 text-indigo-200 border-indigo-500/80 shadow-xs'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-              <span className="truncate">Barış Deniz (Koç)</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1">
-            <button
-              title="Yönetici / Admin (Dr. Kerem Aksoy)"
-              onClick={() => {
-                switchDemoUser('prof-admin-01');
-                if (onCloseMobile) onCloseMobile();
-              }}
-              className={`py-1.5 px-2 rounded-lg text-[10px] font-bold transition border truncate flex items-center gap-1 ${
-                currentUser?.id === 'prof-admin-01'
-                  ? 'bg-purple-950 text-purple-200 border-purple-500/80 shadow-xs'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-              <span className="truncate">Yönetici (Admin)</span>
-            </button>
-
-            <button
-              title="Öğrenci Portalı"
-              onClick={() => {
-                if (db.students.length > 0) {
-                  switchDemoUser(db.students[0].profile_id || 'prof-stu-01');
-                }
-                setCurrentView('student-portal');
-                if (onCloseMobile) onCloseMobile();
-              }}
-              className="py-1.5 px-2 rounded-lg text-[10px] font-bold transition border truncate flex items-center gap-1 bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span className="truncate">Öğrenci Portalı</span>
-            </button>
-          </div>
+          <button
+            title="Öğrenci Portalı Önizleme"
+            onClick={() => {
+              if (db.students.length > 0) {
+                switchDemoUser(db.students[0].profile_id || db.students[0].id);
+              }
+              setCurrentView('student-portal');
+              if (onCloseMobile) onCloseMobile();
+            }}
+            className="w-full py-2 px-2.5 rounded-xl text-[11px] font-bold transition border truncate flex items-center justify-center gap-1.5 bg-emerald-950/60 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900 shadow-xs cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm">school</span>
+            <span className="truncate">Öğrenci Portalı Görünümü</span>
+          </button>
         </div>
 
         {/* Current User Card */}
         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
           <div className="flex items-center gap-2.5 overflow-hidden">
             <img
-              src={currentUser?.avatar_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'}
+              src={currentUser?.avatar_url || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'}
               alt={currentUser?.full_name}
               className="w-8 h-8 rounded-full object-cover border border-blue-400/30 shrink-0"
             />
             <div className="overflow-hidden">
               <p className="text-xs font-bold text-white truncate">
-                {currentUser?.full_name || 'Giriş Yapılmadı'}
+                {currentUser?.full_name || 'Yönetici'}
               </p>
               <span className="text-[10px] text-blue-300/80 capitalize block truncate">
-                {currentUser?.role === 'student' ? 'Öğrenci' : 'Yönetici'}
+                {currentUser?.role === 'student' ? 'Öğrenci' : 'Yönetici (Admin)'}
               </span>
             </div>
           </div>
           <button
             onClick={logout}
             title="Çıkış Yap"
-            className="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800 transition"
+            className="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800 transition cursor-pointer"
           >
             <span className="material-symbols-outlined text-lg">logout</span>
           </button>

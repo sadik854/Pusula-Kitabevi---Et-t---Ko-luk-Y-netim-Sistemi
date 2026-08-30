@@ -23,7 +23,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
   const [selectedStudentDetail, setSelectedStudentDetail] = useState<Student | null>(null);
 
   // Wizard State
-  const defaultCoachId = db.profiles.find(p => p.role === 'coach' || p.role === 'admin')?.id || 'prof-admin-01';
+  const defaultCoachId = db.profiles.find(p => p.role === 'coach' || p.role === 'admin')?.id || 'admin';
 
   const [wizardStep, setWizardStep] = useState<number>(1);
   const [formData, setFormData] = useState({
@@ -60,7 +60,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
     e.stopPropagation();
     db.updateStudentCoach(studentId, newCoachId);
     const coach = db.profiles.find(p => p.id === newCoachId);
-    showToast('Koç Güncellendi', `Öğrencinin akademik koçu ${coach?.full_name || 'Öğretmen'} olarak güncellendi.`, 'success');
+    showToast('Koç Güncellendi', `Öğrencinin akademik koçu ${coach?.full_name || 'Yönetici'} olarak güncellendi.`, 'success');
   };
 
   const handleNextStep = () => {
@@ -196,11 +196,18 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
               <span className="material-symbols-outlined text-sm">psychology</span>
               Koç Filtresi:
             </span>
-            {[
-              { id: 'all', label: 'Tüm Koçlar & Öğretmenler (Ortak Liste)' },
-              { id: 'prof-coach-01', label: 'Selin Aydın (Öğretmen 1)' },
-              { id: 'prof-coach-02', label: 'Barış Deniz (Öğretmen 2)' },
-            ].map(chip => (
+            <button
+              onClick={() => setSelectedCoachFilter('all')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
+                selectedCoachFilter === 'all'
+                  ? 'bg-[#0058be] text-white shadow-xs'
+                  : 'bg-blue-50/70 text-blue-900 hover:bg-blue-100'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${selectedCoachFilter === 'all' ? 'bg-white' : 'bg-blue-500'}`}></span>
+              Tüm Yöneticiler & Koçlar
+            </button>
+            {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(chip => (
               <button
                 key={chip.id}
                 onClick={() => setSelectedCoachFilter(chip.id)}
@@ -211,7 +218,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${selectedCoachFilter === chip.id ? 'bg-white' : 'bg-blue-500'}`}></span>
-                {chip.label}
+                {chip.full_name} ({chip.role === 'admin' ? 'Yönetici' : 'Koç'})
               </button>
             ))}
           </div>
@@ -249,7 +256,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
         <div className="bg-emerald-50/80 border border-emerald-200/70 rounded-2xl p-3 flex items-center gap-2.5 text-xs text-emerald-900">
           <span className="material-symbols-outlined text-emerald-600 text-lg shrink-0">verified_user</span>
           <span>
-            <strong>Pusula Kitabevi Ortak Öğrenci Havuzu:</strong> Her iki öğretmenimiz (Selin Aydın & Barış Deniz) tüm öğrencilerin ders gelişimini, kaynaklarını ve netlerini görebilir ve koç atamalarını güncelleyebilir.
+            <strong>Pusula Kitabevi Ortak Öğrenci Havuzu:</strong> Yetkili yöneticiler ve koçlar tüm öğrencilerin ders gelişimini, kaynaklarını ve netlerini inceleyebilir ve koç atamalarını güncelleyebilir.
           </span>
         </div>
 
@@ -333,9 +340,12 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                           title="Öğrencinin Koçunu Değiştir"
                           className="bg-white border border-slate-200 hover:border-blue-400 text-xs font-bold rounded-xl px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0058be] cursor-pointer shadow-2xs"
                         >
-                          <option value="prof-coach-01">Selin Aydın (Öğrt 1)</option>
-                          <option value="prof-coach-02">Barış Deniz (Öğrt 2)</option>
-                          <option value="prof-admin-01">Dr. Kerem Aksoy (Admin)</option>
+                          {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(c => (
+                            <option key={c.id} value={c.id}>{c.full_name} ({c.role === 'admin' ? 'Yönetici' : 'Koç'})</option>
+                          ))}
+                          {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length === 0 && (
+                            <option value="admin">Yönetici</option>
+                          )}
                         </select>
                       </div>
                     </td>

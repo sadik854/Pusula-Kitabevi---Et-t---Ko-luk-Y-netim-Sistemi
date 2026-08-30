@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/supabase';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
@@ -7,6 +7,12 @@ import { RegisterStaffModal } from './RegisterStaffModal';
 export const LoginView: React.FC = () => {
   const { login, switchDemoUser, setCurrentView } = useAuth();
   const [activeTab, setActiveTab] = useState<'staff' | 'student'>('staff');
+  const [, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const unsub = db.subscribe(() => setRefresh(r => r + 1));
+    return unsub;
+  }, []);
   
   // Staff login fields
   const [email, setEmail] = useState('');
@@ -145,6 +151,16 @@ export const LoginView: React.FC = () => {
           {/* STAFF LOGIN FORM */}
           {activeTab === 'staff' && (
             <div>
+              {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length === 0 && (
+                <div className="mb-4 p-3.5 bg-blue-50/90 border border-blue-200 text-blue-900 text-xs rounded-2xl flex items-start gap-2.5 shadow-xs">
+                  <span className="material-symbols-outlined text-blue-600 text-lg shrink-0 mt-0.5">admin_panel_settings</span>
+                  <div>
+                    <strong className="block text-blue-950 font-bold mb-0.5">İlk Yönetici Kaydı Gerekli</strong>
+                    <span>Sistemdeki tüm kullanıcılar temizlenmiştir. Lütfen aşağıdaki <strong>"Yönetici Kaydı Oluştur"</strong> butonuna tıklayarak ilk Yönetici hesabınızı tanımlayınız.</span>
+                  </div>
+                </div>
+              )}
+
               {error && (
                 <div className="mb-4 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
                   <span className="material-symbols-outlined text-sm">error</span>
@@ -208,7 +224,7 @@ export const LoginView: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-lg">login</span>
                   Yönetim Paneline Giriş Yap
@@ -220,7 +236,7 @@ export const LoginView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsRegisterStaffOpen(true)}
-                  className="text-xs font-bold text-[#0058be] hover:text-[#00479e] bg-blue-50 hover:bg-blue-100 border border-blue-200 px-4 py-2.5 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold transition shadow-sm hover:shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">person_add</span>
                   Yönetici Kaydı Oluştur (Anlık Kaydol)
