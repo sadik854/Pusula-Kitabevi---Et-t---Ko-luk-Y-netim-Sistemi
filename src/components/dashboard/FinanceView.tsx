@@ -3,10 +3,15 @@ import { db } from '../../lib/supabase';
 import { Installment, InstallmentStatus, CallResult, PaymentMethod, FinancialContract, Student } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { showToast } from '../common/ToastContainer';
+import { CanteenManagementSection } from './finance/CanteenManagementSection';
+import { ShortTermEtutSection } from './finance/ShortTermEtutSection';
 
 export const FinanceView: React.FC = () => {
   const { currentUser } = useAuth();
   const [, setTick] = useState(0);
+
+  // Top-level Finance Tab: 'contracts' | 'canteen' | 'short_term'
+  const [activeFinanceTab, setActiveFinanceTab] = useState<'contracts' | 'canteen' | 'short_term'>('contracts');
 
   // Subscribe to db updates
   useEffect(() => {
@@ -346,19 +351,66 @@ export const FinanceView: React.FC = () => {
   return (
     <div className="space-y-6">
       
-      {/* Top Action & Management Bar */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-[#0058be] flex items-center justify-center">
-              <span className="material-symbols-outlined text-2xl">account_balance_wallet</span>
-            </div>
+      {/* Top Level Section Tabs: Ana Muhasebe / Kantin Kâr-Zarar / Günübirlik Etüt */}
+      <div className="bg-slate-200/80 p-1.5 rounded-2xl flex flex-wrap items-center gap-1.5 shadow-2xs">
+        <button
+          type="button"
+          onClick={() => setActiveFinanceTab('contracts')}
+          className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeFinanceTab === 'contracts'
+              ? 'bg-white text-[#0058be] shadow-xs border border-slate-200/80'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span className="material-symbols-outlined text-lg">account_balance_wallet</span>
+          <span>Sözleşme & Taksitler (Ana Muhasebe)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveFinanceTab('canteen')}
+          className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeFinanceTab === 'canteen'
+              ? 'bg-white text-amber-700 shadow-xs border border-slate-200/80'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span className="material-symbols-outlined text-lg text-amber-600">fastfood</span>
+          <span>Kantin & Abur Cubur (Kâr-Zarar)</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveFinanceTab('short_term')}
+          className={`flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+            activeFinanceTab === 'short_term'
+              ? 'bg-white text-[#0058be] shadow-xs border border-slate-200/80'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <span className="material-symbols-outlined text-lg text-indigo-600">timer</span>
+          <span>Günübirlik & Haftalık Etüt Kayıtları</span>
+        </button>
+      </div>
+
+      {activeFinanceTab === 'canteen' && <CanteenManagementSection />}
+      {activeFinanceTab === 'short_term' && <ShortTermEtutSection />}
+
+      {activeFinanceTab === 'contracts' && (
+        <div className="space-y-6">
+          {/* Top Action & Management Bar */}
+          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div>
-              <h2 className="text-lg font-black text-[#091426]">Muhasebe & Taksit Yönetim Merkezi</h2>
-              <p className="text-xs text-slate-500">Ödeme alma, taksit sözleşmesi oluşturma, vade takibi ve veli tahsilat yönetimi</p>
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-[#0058be] flex items-center justify-center">
+                  <span className="material-symbols-outlined text-2xl">account_balance_wallet</span>
+                </div>
+                <div>
+                  <h2 className="text-lg font-black text-[#091426]">Muhasebe & Taksit Yönetim Merkezi</h2>
+                  <p className="text-xs text-slate-500">Ödeme alma, taksit sözleşmesi oluşturma, vade takibi ve veli tahsilat yönetimi</p>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
         {/* Primary Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
@@ -798,6 +850,8 @@ export const FinanceView: React.FC = () => {
           ))}
         </div>
       </div>
+    </div>
+  )}
 
       {/* ========================================================================= */}
       {/* 1. YENİ TAKSİTLENDİRME & SÖZLEŞME MODALI */}

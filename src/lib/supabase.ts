@@ -1,10 +1,10 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { 
-  Profile, Student, CurriculumTopic, Book, StudentBook, BookTopic, GradeLevel,
-  Assignment, AttendanceRecord, Exam, ExamResult, DetailedSubjectScores,
+  Profile, Student, CurriculumTopic, Book, StudentBook,
+  Assignment, AttendanceRecord, Exam, ExamResult,
   FinancialContract, Installment, ParentCall, SmsLog,
-  EtutSlot, EtutAppointment,
-  AssignmentStatus, AttendanceStatus, InstallmentStatus, CallResult
+  EtutSlot, EtutAppointment, CanteenTransaction, ShortTermEtutRegistration,
+  AssignmentStatus, AttendanceStatus, InstallmentStatus, CallResult, PaymentMethod
 } from '../types';
 import { getTopicsForBook } from './bookTopicsCatalog';
 import { 
@@ -12,7 +12,8 @@ import {
   INITIAL_BOOKS, INITIAL_STUDENT_BOOKS, INITIAL_ASSIGNMENTS,
   INITIAL_ATTENDANCE, INITIAL_EXAMS, INITIAL_EXAM_RESULTS,
   INITIAL_FINANCIAL_CONTRACTS, INITIAL_INSTALLMENTS, INITIAL_PARENT_CALLS,
-  INITIAL_SMS_LOGS, INITIAL_ETUT_SLOTS, INITIAL_ETUT_APPOINTMENTS
+  INITIAL_SMS_LOGS, INITIAL_ETUT_SLOTS, INITIAL_ETUT_APPOINTMENTS,
+  INITIAL_CANTEEN_TRANSACTIONS, INITIAL_SHORT_TERM_REGISTRATIONS
 } from './mockData';
 import { supabaseService, COACH_UUIDS, normalizeCoachId, getCoachName } from './supabaseService';
 
@@ -36,6 +37,8 @@ const STORAGE_KEYS = {
   SMS_LOGS: 'akademik_db_sms_logs',
   ETUT_SLOTS: 'pusula_db_etut_slots',
   ETUT_APPOINTMENTS: 'pusula_db_etut_appointments',
+  CANTEEN_TRANSACTIONS: 'pusula_db_canteen_transactions',
+  SHORT_TERM_REGISTRATIONS: 'pusula_db_short_term_registrations',
 };
 
 const CURRENT_STORAGE_VERSION = 'pusula_db_clean_active_admin_v2';
@@ -132,6 +135,8 @@ class AcademicDatabase {
   smsLogs: SmsLog[] = loadStoredData(STORAGE_KEYS.SMS_LOGS, INITIAL_SMS_LOGS);
   etutSlots: EtutSlot[] = loadStoredData(STORAGE_KEYS.ETUT_SLOTS, INITIAL_ETUT_SLOTS);
   etutAppointments: EtutAppointment[] = loadStoredData(STORAGE_KEYS.ETUT_APPOINTMENTS, INITIAL_ETUT_APPOINTMENTS);
+  canteenTransactions: CanteenTransaction[] = loadStoredData(STORAGE_KEYS.CANTEEN_TRANSACTIONS, INITIAL_CANTEEN_TRANSACTIONS);
+  shortTermRegistrations: ShortTermEtutRegistration[] = loadStoredData(STORAGE_KEYS.SHORT_TERM_REGISTRATIONS, INITIAL_SHORT_TERM_REGISTRATIONS);
 
   constructor() {
     // Ensure all books have topics
@@ -1466,6 +1471,83 @@ class AcademicDatabase {
     });
     saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
     supabaseService.profiles.updatePassword(profileId, newPass, false).catch(err => console.warn('Supabase async pass change:', err));
+    this.notify();
+  }
+
+  // --- Canteen & Snacks Transactions ---
+  addCanteenTransaction(data: {
+    type: 'income' | 'expense';
+    amount: number;
+    category: string;
+    title: string;
+    paymentMethod: PaymentMethod;
+    date?: string;
+  }): CanteenTransaction {
+    const newTx: CanteenTransaction = {
+      id: 'cant-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      type: data.type,
+      amount: Number(data.amount),
+      category: data.category,
+      title: data.title,
+      payment_method: data.paymentMethod,
+      date: data.date || new Date().toISOString().split('T')[0],
+      created_at: new Date().toISOString()
+    };
+    this.canteenTransactions.unshift(newTx);
+    saveStoredData(STORAGE_KEYS.CANTEEN_TRANSACTIONS, this.canteenTransactions);
+    this.notify();
+    return newTx;
+  }
+
+  deleteCanteenTransaction(id: string) {
+    this.canteenTransactions = this.canteenTransactions.filter(t => t.id !== id);
+    saveStoredData(STORAGE_KEYS.CANTEEN_TRANSACTIONS, this.canteenTransactions);
+    this.notify();
+  }
+
+  // --- Short Term Study (Günübirlik / Haftalık) Registrations ---
+  addShortTermRegistration(data: {
+    guestName: string;
+    phone: string;
+    packageType: 'daily' | '3_days' | 'weekly' | '15_days' | 'monthly_guest';
+    packageLabel: string;
+    startDate: string;
+    endDate: string;
+    durationDays: number;
+    feePaid: number;
+    paymentMethod: PaymentMethod;
+    notes?: string;
+  }): ShortTermEtutRegistration {
+    const newReg: ShortTermEtutRegistration = {
+      id: 'st-etut-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      guest_name: data.guestName,
+      phone: data.phone,
+      package_type: data.packageType,
+      package_label: data.packageLabel,
+      start_date: data.startDate,
+      end_date: data.endDate,
+      duration_days: data.durationDays,
+      fee_paid: Number(data.feePaid),
+      payment_method: data.paymentMethod,
+      notes: data.notes,
+      status: 'active',
+      created_at: new Date().toISOString()
+    };
+    this.shortTermRegistrations.unshift(newReg);
+    saveStoredData(STORAGE_KEYS.SHORT_TERM_REGISTRATIONS, this.shortTermRegistrations);
+    this.notify();
+    return newReg;
+  }
+
+  updateShortTermRegistration(id: string, updates: Partial<ShortTermEtutRegistration>) {
+    this.shortTermRegistrations = this.shortTermRegistrations.map(r => r.id === id ? { ...r, ...updates } : r);
+    saveStoredData(STORAGE_KEYS.SHORT_TERM_REGISTRATIONS, this.shortTermRegistrations);
+    this.notify();
+  }
+
+  deleteShortTermRegistration(id: string) {
+    this.shortTermRegistrations = this.shortTermRegistrations.filter(r => r.id !== id);
+    saveStoredData(STORAGE_KEYS.SHORT_TERM_REGISTRATIONS, this.shortTermRegistrations);
     this.notify();
   }
 }

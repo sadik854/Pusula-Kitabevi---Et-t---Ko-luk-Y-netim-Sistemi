@@ -375,3 +375,32 @@ export interface ToastMessage {
   duration?: number;
 }
 
+// 15. CANTEEN / SNACKS TRANSACTIONS (Kantin & Abur Cubur Gelir/Gider)
+export interface CanteenTransaction {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  title: string;
+  payment_method: PaymentMethod;
+  date: string;
+  created_at: string;
+}
+
+// 16. SHORT TERM ETUT REGISTRATIONS (Günübirlik & Haftalık Misafir Etüt)
+export interface ShortTermEtutRegistration {
+  id: string;
+  guest_name: string;
+  phone: string;
+  package_type: 'daily' | '3_days' | 'weekly' | '15_days' | 'monthly_guest';
+  package_label: string;
+  start_date: string;
+  end_date: string;
+  duration_days: number;
+  fee_paid: number;
+  payment_method: PaymentMethod;
+  notes?: string;
+  status: 'active' | 'completed' | 'cancelled';
+  created_at: string;
+}
+

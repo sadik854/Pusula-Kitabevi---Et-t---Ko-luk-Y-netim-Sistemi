@@ -142,3 +142,7 @@ export const INITIAL_ETUT_SLOTS: EtutSlot[] = [];
 
 export const INITIAL_ETUT_APPOINTMENTS: EtutAppointment[] = [];
 
+export const INITIAL_CANTEEN_TRANSACTIONS = [];
+
+export const INITIAL_SHORT_TERM_REGISTRATIONS = [];
+
