@@ -23,6 +23,8 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
   const [selectedStudentDetail, setSelectedStudentDetail] = useState<Student | null>(null);
 
   // Wizard State
+  const defaultCoachId = db.profiles.find(p => p.role === 'coach' || p.role === 'admin')?.id || 'prof-admin-01';
+
   const [wizardStep, setWizardStep] = useState<number>(1);
   const [formData, setFormData] = useState({
     fullName: '',
@@ -33,7 +35,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
     field: 'sayisal' as AcademicField,
     schoolName: '',
     targetMajorOrSchool: '',
-    assignedCoachId: 'prof-coach-01',
+    assignedCoachId: defaultCoachId,
     parentName: '',
     parentPhone: '',
     contractAmount: 45000,
@@ -61,26 +63,72 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
     showToast('Koç Güncellendi', `Öğrencinin akademik koçu ${coach?.full_name || 'Öğretmen'} olarak güncellendi.`, 'success');
   };
 
-  const handleCreateStudent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.fullName || !formData.parentPhone) return;
+  const handleNextStep = () => {
+    if (wizardStep === 1) {
+      if (!formData.fullName.trim()) {
+        showToast('Eksik Bilgi', 'Lütfen öğrenci ad soyadını giriniz.', 'error');
+        return;
+      }
+      if (!formData.phone.trim()) {
+        showToast('Eksik Bilgi', 'Lütfen öğrenci telefon numarasını giriniz.', 'error');
+        return;
+      }
+      setWizardStep(2);
+    } else if (wizardStep === 2) {
+      if (!formData.parentName.trim()) {
+        showToast('Eksik Bilgi', 'Lütfen veli ad soyadını giriniz.', 'error');
+        return;
+      }
+      if (!formData.parentPhone.trim()) {
+        showToast('Eksik Bilgi', 'Lütfen veli telefon numarasını giriniz.', 'error');
+        return;
+      }
+      setWizardStep(3);
+    }
+  };
+
+  const handleCreateStudent = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+
+    if (!formData.fullName.trim()) {
+      showToast('Eksik Bilgi', 'Lütfen öğrenci ad soyadını giriniz.', 'error');
+      setWizardStep(1);
+      return;
+    }
+    if (!formData.phone.trim()) {
+      showToast('Eksik Bilgi', 'Lütfen öğrenci telefon numarasını giriniz.', 'error');
+      setWizardStep(1);
+      return;
+    }
+    if (!formData.parentName.trim()) {
+      showToast('Eksik Bilgi', 'Lütfen veli adını giriniz.', 'error');
+      setWizardStep(2);
+      return;
+    }
+    if (!formData.parentPhone.trim()) {
+      showToast('Eksik Bilgi', 'Lütfen veli telefonunu giriniz.', 'error');
+      setWizardStep(2);
+      return;
+    }
+
+    const finalCoachId = formData.assignedCoachId || defaultCoachId;
 
     db.addStudent({
-      studentNumber: formData.studentNumber,
-      fullName: formData.fullName,
-      email: formData.email || `${formData.fullName.toLowerCase().replace(/\s+/g, '.')}@ogrenci.edu`,
-      phone: formData.phone || '0544 000 0000',
+      studentNumber: formData.studentNumber || `2024-0${students.length + 41}`,
+      fullName: formData.fullName.trim(),
+      email: formData.email.trim() || `${formData.fullName.toLowerCase().replace(/\s+/g, '.')}@ogrenci.edu`,
+      phone: formData.phone.trim(),
       gradeLevel: formData.gradeLevel,
       field: formData.field,
-      schoolName: formData.schoolName,
-      parentName: formData.parentName,
-      parentPhone: formData.parentPhone,
-      assignedCoachId: formData.assignedCoachId,
-      targetMajorOrSchool: formData.targetMajorOrSchool,
-      contractAmount: Number(formData.contractAmount),
-      discountAmount: Number(formData.discountAmount),
-      downPayment: Number(formData.downPayment),
-      installmentCount: Number(formData.installmentCount)
+      schoolName: formData.schoolName.trim() || 'Anadolu Lisesi',
+      parentName: formData.parentName.trim(),
+      parentPhone: formData.parentPhone.trim(),
+      assignedCoachId: finalCoachId,
+      targetMajorOrSchool: formData.targetMajorOrSchool.trim() || 'Üniversite Hedefi',
+      contractAmount: Number(formData.contractAmount) || 0,
+      discountAmount: Number(formData.discountAmount) || 0,
+      downPayment: Number(formData.downPayment) || 0,
+      installmentCount: Number(formData.installmentCount) || 1
     });
 
     showToast('Öğrenci Kaydedildi', `${formData.fullName} ve taksit planı sisteme başarıyla eklendi.`, 'success');
@@ -95,7 +143,7 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
       field: 'sayisal',
       schoolName: '',
       targetMajorOrSchool: '',
-      assignedCoachId: 'prof-coach-01',
+      assignedCoachId: defaultCoachId,
       parentName: '',
       parentPhone: '',
       contractAmount: 45000,
@@ -607,16 +655,17 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                 {wizardStep < 3 ? (
                   <button
                     type="button"
-                    onClick={() => setWizardStep(wizardStep + 1)}
-                    className="px-5 py-2.5 rounded-xl bg-[#0058be] hover:bg-[#00479e] text-white text-xs font-bold transition flex items-center gap-1"
+                    onClick={handleNextStep}
+                    className="px-5 py-2.5 rounded-xl bg-[#0058be] hover:bg-[#00479e] text-white text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow"
                   >
                     İleri
                     <span className="material-symbols-outlined text-sm">arrow_forward</span>
                   </button>
                 ) : (
                   <button
-                    type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow flex items-center gap-1.5"
+                    type="button"
+                    onClick={() => handleCreateStudent()}
+                    className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow flex items-center gap-1.5 cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-base">check_circle</span>
                     Kaydı Tamamla & Taksitleri Oluştur
