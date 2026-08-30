@@ -84,14 +84,18 @@ export const supabaseService = {
     async create(profile: Profile) {
       const client = getClient();
       if (!client) return;
-      await client.from('profiles').insert({
+      const { error } = await client.from('profiles').upsert({
         id: profile.id,
         full_name: profile.full_name,
-        role: profile.role,
+        role: profile.role || 'admin',
         phone: profile.phone,
-        email: profile.email,
-        must_change_password: profile.must_change_password
-      });
+        email: profile.email?.toLowerCase().trim(),
+        must_change_password: profile.must_change_password ?? false,
+        password_text: profile.password_text
+      }, { onConflict: 'id' });
+      if (error) {
+        console.error('Supabase profile upsert error:', error.message);
+      }
     },
     async delete(profileId: string) {
       const client = getClient();

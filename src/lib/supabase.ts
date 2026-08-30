@@ -167,6 +167,75 @@ class AcademicDatabase {
 
     // Setup Supabase Realtime Listener if client exists
     this.initRealtime();
+
+    // Fetch live data from Supabase on startup
+    this.fetchInitialDataFromSupabase();
+  }
+
+  async fetchInitialDataFromSupabase() {
+    if (!supabaseInstance) return;
+    try {
+      // 1. Fetch profiles
+      const { data: profData, error: profErr } = await supabaseInstance
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (!profErr && profData && profData.length > 0) {
+        profData.forEach(remoteP => {
+          const idx = this.profiles.findIndex(p => p.id === remoteP.id || (p.email && remoteP.email && p.email.toLowerCase().trim() === remoteP.email.toLowerCase().trim()));
+          if (idx >= 0) {
+            this.profiles[idx] = { ...this.profiles[idx], ...remoteP };
+          } else {
+            this.profiles.push(remoteP);
+          }
+        });
+        saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+        this.notify();
+      }
+
+      // 2. Fetch students
+      const { data: stuData, error: stuErr } = await supabaseInstance
+        .from('students')
+        .select(`
+          id, grade, field, parent_name, parent_phone, parent_relation, coach_id, created_at, phone, email, student_number,
+          profiles:id (full_name, phone, must_change_password, email)
+        `);
+
+      if (!stuErr && stuData && stuData.length > 0) {
+        stuData.forEach((row: any) => {
+          const studentObj: Student = {
+            id: row.id,
+            grade: row.grade,
+            grade_level: row.grade,
+            field: row.field,
+            parent_name: row.parent_name,
+            parent_phone: row.parent_phone,
+            parent_relation: row.parent_relation,
+            coach_id: row.coach_id,
+            assigned_coach_id: row.coach_id,
+            assigned_coach_name: getCoachName(row.coach_id),
+            full_name: row.profiles?.full_name || 'Öğrenci',
+            phone: row.phone || row.profiles?.phone,
+            email: row.email || row.profiles?.email,
+            student_number: row.student_number || `2024-${row.id.slice(0, 4)}`,
+            school_name: 'Anadolu / Fen Lisesi',
+            target_major_or_school: 'Üniversite Hedefi',
+            created_at: row.created_at
+          };
+          const idx = this.students.findIndex(s => s.id === studentObj.id);
+          if (idx >= 0) {
+            this.students[idx] = { ...this.students[idx], ...studentObj };
+          } else {
+            this.students.push(studentObj);
+          }
+        });
+        saveStoredData(STORAGE_KEYS.STUDENTS, this.students);
+        this.notify();
+      }
+    } catch (e) {
+      console.warn('Supabase initial fetch error:', e);
+    }
   }
 
   private initRealtime() {
@@ -185,7 +254,32 @@ class AcademicDatabase {
   }
 
   private syncTableFromRealtime(table: string, payload: any) {
-    if (table === 'teacher_etut_slots') {
+    if (table === 'profiles') {
+      if (payload.eventType === 'INSERT') {
+        const row = payload.new;
+        if (!this.profiles.some(p => p.id === row.id)) {
+          this.profiles.push(row);
+          saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+          this.notify();
+        }
+      } else if (payload.eventType === 'UPDATE') {
+        this.profiles = this.profiles.map(p => p.id === payload.new.id ? { ...p, ...payload.new } : p);
+        saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+        this.notify();
+      } else if (payload.eventType === 'DELETE') {
+        this.profiles = this.profiles.filter(p => p.id !== payload.old.id);
+        saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+        this.notify();
+      }
+    } else if (table === 'students') {
+      if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+        this.fetchInitialDataFromSupabase();
+      } else if (payload.eventType === 'DELETE') {
+        this.students = this.students.filter(s => s.id !== payload.old.id);
+        saveStoredData(STORAGE_KEYS.STUDENTS, this.students);
+        this.notify();
+      }
+    } else if (table === 'teacher_etut_slots') {
       if (payload.eventType === 'INSERT') {
         const row = payload.new;
         const slot: EtutSlot = {
@@ -511,23 +605,35 @@ class AcademicDatabase {
   }
 
   // --- Staff / Profiles ---
-  addStaffProfile(data: { fullName: string; email: string; phone?: string; role?: 'coach' | 'admin'; password?: string }) {
+  async addStaffProfile(data: { fullName: string; email: string; phone?: string; role?: 'coach' | 'admin'; password?: string }) {
     const id = crypto.randomUUID();
+    const cleanEmail = data.email.trim().toLowerCase();
+    const cleanPass = data.password ? data.password.trim() : '123456';
+    const cleanPhone = data.phone ? data.phone.trim() : '0555 000 0000';
+
     const newProfile: Profile = {
       id,
-      full_name: data.fullName,
-      email: data.email.trim().toLowerCase(),
-      phone: data.phone || '0555 000 0000',
+      full_name: data.fullName.trim(),
+      email: cleanEmail,
+      phone: cleanPhone,
       role: 'admin',
       must_change_password: false,
-      password_text: data.password || '123456',
+      password_text: cleanPass,
       avatar_url: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80`,
       created_at: new Date().toISOString()
     };
+
+    // Replace any existing profile with same email in memory
+    this.profiles = this.profiles.filter(p => p.email?.toLowerCase().trim() !== cleanEmail);
     this.profiles.push(newProfile);
     saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
 
-    supabaseService.profiles.create(newProfile).catch(err => console.warn('Supabase async profile create:', err));
+    try {
+      await supabaseService.profiles.create(newProfile);
+    } catch (err) {
+      console.warn('Supabase async profile create:', err);
+    }
+
     this.notify();
     return newProfile;
   }

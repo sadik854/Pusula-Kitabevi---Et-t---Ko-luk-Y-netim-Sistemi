@@ -30,12 +30,21 @@ export const LoginView: React.FC = () => {
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [isRegisterStaffOpen, setIsRegisterStaffOpen] = useState(false);
 
-  const handleStaffSubmit = (e: React.FormEvent) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleStaffSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const success = login(email, password);
-    if (!success) {
-      setError('E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+    setIsSubmitting(true);
+    try {
+      const success = await login(email, password);
+      if (!success) {
+        setError('E-posta adresi veya şifre hatalı. Lütfen bilgilerinizi kontrol ediniz.');
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Giriş yapılırken bir hata oluştu.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -224,10 +233,20 @@ export const LoginView: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] disabled:opacity-60 text-white rounded-xl font-bold text-sm transition shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-2 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-lg">login</span>
-                  Yönetim Paneline Giriş Yap
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Doğrulanıyor...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="material-symbols-outlined text-lg">login</span>
+                      <span>Yönetim Paneline Giriş Yap</span>
+                    </>
+                  )}
                 </button>
               </form>
 

@@ -17,9 +17,11 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -34,9 +36,10 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
     }
 
     try {
-      const created = db.addStaffProfile({
+      setIsSubmitting(true);
+      const created = await db.addStaffProfile({
         fullName: fullName.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         phone: phone.trim() || '0544 000 0000',
         role: 'admin',
         password: password.trim()
@@ -45,7 +48,7 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
       showToast('Yönetici Kaydı Başarılı 🎉', `${fullName} olarak veritabanına anlık kaydınız yapıldı.`, 'success');
       
       // Auto-login as the new admin
-      login(created.email, password.trim());
+      await login(created.email, password.trim());
 
       setFullName('');
       setEmail('');
@@ -54,6 +57,8 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
       onClose();
     } catch (err: any) {
       setError(err.message || 'Yönetici kaydı oluşturulurken bir hata oluştu.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -165,10 +170,20 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] disabled:opacity-60 text-white rounded-xl font-bold text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-base">how_to_reg</span>
-                Yönetici Olarak Kaydol & Sisteme Giriş Yap
+                {isSubmitting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Kaydediliyor ve Giriş Yapılıyor...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-base">how_to_reg</span>
+                    <span>Yönetici Olarak Kaydol & Sisteme Giriş Yap</span>
+                  </>
+                )}
               </button>
             </div>
           </form>

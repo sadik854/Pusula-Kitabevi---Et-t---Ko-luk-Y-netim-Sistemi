@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Profile, Student } from '../types';
 import { db } from '../lib/supabase';
+import { supabaseService } from '../lib/supabaseService';
 
 interface AuthContextType {
   currentUser: Profile | null;
   currentStudent: Student | null;
   role: 'admin' | 'coach' | 'student' | 'guest';
   isMustChangePassword: boolean;
-  login: (email: string, pass: string) => boolean;
+  login: (email: string, pass: string) => Promise<boolean>;
   logout: () => void;
   switchDemoUser: (profileId: string) => void;
   completePasswordChange: (newPass: string) => void;
@@ -65,25 +66,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isMustChangePassword = !!currentUser?.must_change_password;
 
-  const login = (emailOrInput: string, pass: string): boolean => {
-    const query = emailOrInput.trim().toLowerCase();
-    const cleanQuery = query.replace(/[\s\-\(\)]/g, '');
+  const login = async (emailOrInput: string, pass: string): Promise<boolean> => {
+    const query = (emailOrInput || '').trim().toLowerCase();
+    const cleanPass = (pass || '').trim();
+    const cleanQuery = query.replace(/[\s\-\(\)\.]/g, '');
 
-    // Match staff profile by email, phone, or name
-    const found = db.profiles.find(p => {
-      const emailMatch = p.email && p.email.toLowerCase() === query;
-      const nameMatch = p.full_name && p.full_name.toLowerCase().includes(query);
-      const phoneMatch = p.phone && p.phone.replace(/[\s\-\(\)]/g, '').includes(cleanQuery);
-      return (emailMatch || nameMatch || (cleanQuery.length >= 7 && phoneMatch)) && (p.role === 'admin' || p.role === 'coach');
+    if (!query) return false;
+
+    // 1. Search in local db.profiles
+    let found = db.profiles.find(p => {
+      const emailMatch = p.email && p.email.trim().toLowerCase() === query;
+      const nameMatch = p.full_name && p.full_name.trim().toLowerCase() === query;
+      const phoneClean = (p.phone || '').replace(/[\s\-\(\)\.]/g, '');
+      const phoneMatch = cleanQuery.length >= 7 && (phoneClean.includes(cleanQuery) || cleanQuery.includes(phoneClean));
+      return (emailMatch || nameMatch || phoneMatch);
     });
+
+    // 2. If not found locally, fetch directly from Supabase
+    if (!found) {
+      try {
+        const allProfiles = await supabaseService.profiles.getAll();
+        if (allProfiles && allProfiles.length > 0) {
+          allProfiles.forEach(p => {
+            const idx = db.profiles.findIndex(item => item.id === p.id);
+            if (idx >= 0) db.profiles[idx] = { ...db.profiles[idx], ...p };
+            else db.profiles.push(p);
+          });
+          localStorage.setItem('akademik_db_profiles', JSON.stringify(db.profiles));
+
+          found = db.profiles.find(p => {
+            const emailMatch = p.email && p.email.trim().toLowerCase() === query;
+            const nameMatch = p.full_name && p.full_name.trim().toLowerCase() === query;
+            const phoneClean = (p.phone || '').replace(/[\s\-\(\)\.]/g, '');
+            const phoneMatch = cleanQuery.length >= 7 && (phoneClean.includes(cleanQuery) || cleanQuery.includes(phoneClean));
+            return (emailMatch || nameMatch || phoneMatch);
+          });
+        }
+      } catch (err) {
+        console.warn('Supabase login sync error:', err);
+      }
+    }
 
     if (found) {
       // If password_text is set, verify password
-      if (found.password_text && pass.trim() && found.password_text !== pass.trim()) {
+      const expectedPass = (found.password_text || '').trim();
+      if (expectedPass && cleanPass && expectedPass !== cleanPass) {
         return false;
       }
 
       setCurrentUser(found);
+      localStorage.setItem('akademik_active_user_id', found.id);
+
       if (found.role === 'student') {
         setCurrentView('student-portal');
       } else {
