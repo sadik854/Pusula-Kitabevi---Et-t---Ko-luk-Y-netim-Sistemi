@@ -19,6 +19,16 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
   const currentStaffCount = db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length;
   const isLimitReached = currentStaffCount >= 2;
 
+  const handleClearDemoCoaches = () => {
+    const demoCoaches = db.profiles.filter(p => p.id === 'prof-coach-01' || p.id === 'prof-coach-02' || (p.role === 'coach' && p.id !== 'prof-admin-01'));
+    if (demoCoaches.length > 0) {
+      demoCoaches.forEach(c => db.deleteStaffProfile(c.id));
+      showToast('Demo Personeller Silindi', 'Demo personeller kaldırıldı. Yeni personel kaydı oluşturabilirsiniz.', 'info');
+    } else {
+      showToast('Personeller Listelendi', 'Lütfen silmek istediğiniz personeli Yönetim Paneli -> Ayarlar bölümünden kaldırınız.', 'info');
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -82,17 +92,51 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
                 <span className="material-symbols-outlined text-amber-600 text-lg shrink-0">warning</span>
                 <div>
                   <strong className="block font-bold text-amber-950 mb-1">Maksimum Personel Sınırına Ulaşıldı!</strong>
-                  Sistemde şu an <strong>{currentStaffCount} kayıtlı personel</strong> bulunmaktadır. Yeni bir personel eklemek için önce Yönetim Paneli (Ayarlar -&gt; Veri Bakımı &amp; Personel Yönetimi) kısmından mevcut personellerden birini silmeniz gerekmektedir.
+                  Sistemde şu an <strong>{currentStaffCount} kayıtlı personel</strong> bulunmaktadır (Maksimum limit: 2). Yeni personel eklemek için hazır örnek personelleri silebilir veya Yönetim Panelinden (Ayarlar -&gt; Personel Yönetimi) mevcut personeli kaldırabilirsiniz.
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition"
-              >
-                Anladım, Kapat
-              </button>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 text-left space-y-1">
+                <strong className="block text-[11px] uppercase tracking-wider text-slate-500 font-extrabold">Şu Anki Kayıtlı Personeller:</strong>
+                {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(p => (
+                  <div key={p.id} className="flex justify-between items-center text-xs pt-1 border-t border-slate-200/60">
+                    <span className="font-semibold">{p.full_name} ({p.role === 'admin' ? 'Yönetici' : 'Koç'})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const staffList = db.profiles.filter(pr => pr.role === 'admin' || pr.role === 'coach');
+                        if (staffList.length <= 1) {
+                          alert('Son personeli silemezsiniz!');
+                          return;
+                        }
+                        db.deleteStaffProfile(p.id);
+                        showToast('Personel Silindi', `${p.full_name} kaldırıldı.`, 'info');
+                      }}
+                      className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-0.5"
+                    >
+                      <span className="material-symbols-outlined text-xs">delete</span> Sil
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={handleClearDemoCoaches}
+                  className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs transition shadow flex items-center justify-center gap-1"
+                >
+                  <span className="material-symbols-outlined text-sm">cleaning_services</span>
+                  Demo Personelleri Temizle
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl font-bold text-xs transition"
+                >
+                  Kapat
+                </button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
