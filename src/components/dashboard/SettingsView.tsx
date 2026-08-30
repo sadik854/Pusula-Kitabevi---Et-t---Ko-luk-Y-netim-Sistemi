@@ -640,6 +640,59 @@ export const SettingsView: React.FC = () => {
             </div>
 
           </div>
+
+          {/* Personnel Management & Delete Section */}
+          <div className="pt-6 border-t border-slate-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-sm font-extrabold text-[#091426] flex items-center gap-2">
+                  <span className="material-symbols-outlined text-blue-600 text-base">badge</span>
+                  Personel Hesap Yönetimi &amp; Kayıt Silme
+                </h4>
+                <p className="text-xs text-slate-500">Kayıtlı personelleri (Max 2 Personel) listeleyin ve silin</p>
+              </div>
+              <span className="px-2.5 py-1 bg-blue-50 text-[#0058be] rounded-lg text-xs font-bold">
+                Kayıtlı: {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length} / 2 Personel
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').map(staff => (
+                <div key={staff.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm ${staff.role === 'admin' ? 'bg-purple-600' : 'bg-blue-600'}`}>
+                      {staff.full_name.charAt(0)}
+                    </div>
+                    <div>
+                      <span className="text-xs font-extrabold text-slate-800 block">{staff.full_name}</span>
+                      <span className="text-[11px] text-slate-500">
+                        {staff.email} • {staff.phone} ({staff.role === 'admin' ? 'Yönetici' : 'Koç / Öğretmen'})
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const staffList = db.profiles.filter(p => p.role === 'admin' || p.role === 'coach');
+                      if (staffList.length <= 1) {
+                        alert('Sistemde en az 1 personel bulunmalıdır. Son personeli silemezsiniz!');
+                        return;
+                      }
+                      if (window.confirm(`${staff.full_name} isimli personeli sistemden kalıcı olarak silmek istediğinize emin misiniz?`)) {
+                        db.deleteStaffProfile(staff.id);
+                        showToast('Personel Silindi', `${staff.full_name} kaydı kaldırıldı.`, 'info');
+                      }
+                    }}
+                    className="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-700 rounded-xl text-xs font-bold transition flex items-center gap-1 shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-sm">delete</span>
+                    Personel Kaydını Sil
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
 

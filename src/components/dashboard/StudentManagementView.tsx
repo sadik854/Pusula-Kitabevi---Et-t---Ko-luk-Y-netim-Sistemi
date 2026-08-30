@@ -320,10 +320,11 @@ export const StudentManagementView: React.FC<StudentManagementViewProps> = ({
                         </button>
                         <button
                           onClick={() => handleDelete(student.id, student.full_name)}
-                          title="Öğrenciyi Sil"
-                          className="p-1.5 rounded-xl bg-slate-100 hover:bg-rose-600 hover:text-white text-slate-500 transition"
+                          title="Öğrenci Kaydını Kalıcı Olarak Sil"
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 text-rose-700 text-xs font-bold transition flex items-center gap-1 shadow-xs"
                         >
-                          <span className="material-symbols-outlined text-base">delete</span>
+                          <span className="material-symbols-outlined text-sm">person_remove</span>
+                          <span className="hidden lg:inline">Öğrenciyi Sil</span>
                         </button>
                       </div>
                     </td>

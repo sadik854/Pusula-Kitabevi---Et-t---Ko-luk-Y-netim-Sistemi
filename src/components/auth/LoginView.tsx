@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { db } from '../../lib/supabase';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
+import { RegisterStaffModal } from './RegisterStaffModal';
 
 export const LoginView: React.FC = () => {
   const { login, switchDemoUser, setCurrentView } = useAuth();
@@ -17,8 +18,9 @@ export const LoginView: React.FC = () => {
   const [studentIdentity, setStudentIdentity] = useState('');
   const [studentError, setStudentError] = useState('');
 
-  // Forgot password modal
+  // Modals
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [isRegisterStaffOpen, setIsRegisterStaffOpen] = useState(false);
 
   const handleStaffSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,6 +199,18 @@ export const LoginView: React.FC = () => {
                   Yönetim Paneline Giriş Yap
                 </button>
               </form>
+
+              {/* Staff Registration Trigger Button (Max 2 Personnel) */}
+              <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+                <button
+                  type="button"
+                  onClick={() => setIsRegisterStaffOpen(true)}
+                  className="text-xs font-bold text-[#0058be] hover:text-[#00479e] bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200/80 px-4 py-2 rounded-xl transition inline-flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-base">person_add</span>
+                  Yeni Personel Kaydı Oluştur (Max 2 Personel)
+                </button>
+              </div>
             </div>
           )}
 
@@ -268,6 +282,12 @@ export const LoginView: React.FC = () => {
           setEmail(updatedEmail);
           setIsForgotPasswordOpen(false);
         }}
+      />
+
+      {/* Register Staff Modal (Max 2 Personnel) */}
+      <RegisterStaffModal
+        isOpen={isRegisterStaffOpen}
+        onClose={() => setIsRegisterStaffOpen(false)}
       />
     </div>
   );

@@ -67,6 +67,23 @@ export const supabaseService = {
       const client = getClient();
       if (!client) return;
       await client.from('profiles').update({ must_change_password: mustChange }).eq('id', profileId);
+    },
+    async create(profile: Profile) {
+      const client = getClient();
+      if (!client) return;
+      await client.from('profiles').insert({
+        id: profile.id,
+        full_name: profile.full_name,
+        role: profile.role,
+        phone: profile.phone,
+        email: profile.email,
+        must_change_password: profile.must_change_password
+      });
+    },
+    async delete(profileId: string) {
+      const client = getClient();
+      if (!client) return;
+      await client.from('profiles').delete().eq('id', profileId);
     }
   },
 

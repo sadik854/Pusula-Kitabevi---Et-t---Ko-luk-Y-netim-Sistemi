@@ -494,6 +494,39 @@ class AcademicDatabase {
     this.notify();
   }
 
+  // --- Staff / Profiles ---
+  addStaffProfile(data: { fullName: string; email: string; phone?: string; role?: 'admin' | 'coach' }) {
+    const currentStaffCount = this.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length;
+    if (currentStaffCount >= 2) {
+      throw new Error('Sistemde en fazla 2 personel kaydına izin verilmektedir.');
+    }
+    const id = crypto.randomUUID();
+    const newProfile: Profile = {
+      id,
+      full_name: data.fullName,
+      email: data.email.trim().toLowerCase(),
+      phone: data.phone || '0555 000 0000',
+      role: data.role || 'coach',
+      must_change_password: true,
+      avatar_url: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80`,
+      created_at: new Date().toISOString()
+    };
+    this.profiles.push(newProfile);
+    saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+
+    supabaseService.profiles.create(newProfile).catch(err => console.warn('Supabase async profile create:', err));
+    this.notify();
+    return newProfile;
+  }
+
+  deleteStaffProfile(profileId: string) {
+    this.profiles = this.profiles.filter(p => p.id !== profileId);
+    saveStoredData(STORAGE_KEYS.PROFILES, this.profiles);
+
+    supabaseService.profiles.delete(profileId).catch(err => console.warn('Supabase async profile delete:', err));
+    this.notify();
+  }
+
   // --- Assignments ---
   addAssignment(asg: Omit<Assignment, 'id' | 'created_at'>) {
     const newAsg: Assignment = {
