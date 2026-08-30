@@ -215,23 +215,16 @@ export const LoginView: React.FC = () => {
                 </button>
               </form>
 
-              {/* Staff Registration Trigger / Status */}
+              {/* Staff Registration Trigger */}
               <div className="mt-5 pt-4 border-t border-slate-100 text-center">
-                {db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length >= 2 ? (
-                  <span className="text-[11px] font-bold text-slate-500 bg-slate-100 border border-slate-200/80 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 shadow-xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Kurum Yöneticileri Aktif (Fırat Hoca &amp; Esma Hoca)
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setIsRegisterStaffOpen(true)}
-                    className="text-xs font-bold text-[#0058be] hover:text-[#00479e] bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200/80 px-4 py-2 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-base">person_add</span>
-                    Kurumsal Personel Kaydı Oluştur ({db.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length}/2)
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => setIsRegisterStaffOpen(true)}
+                  className="text-xs font-bold text-[#0058be] hover:text-[#00479e] bg-blue-50 hover:bg-blue-100 border border-blue-200 px-4 py-2.5 rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-base">person_add</span>
+                  Yönetici Kaydı Oluştur (Anlık Kaydol)
+                </button>
               </div>
             </div>
           )}

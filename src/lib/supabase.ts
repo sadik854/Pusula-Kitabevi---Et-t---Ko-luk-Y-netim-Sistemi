@@ -495,19 +495,16 @@ class AcademicDatabase {
   }
 
   // --- Staff / Profiles ---
-  addStaffProfile(data: { fullName: string; email: string; phone?: string; role?: 'admin' | 'coach' }) {
-    const currentStaffCount = this.profiles.filter(p => p.role === 'admin' || p.role === 'coach').length;
-    if (currentStaffCount >= 2) {
-      throw new Error('Sistemde en fazla 2 personel kaydına izin verilmektedir.');
-    }
+  addStaffProfile(data: { fullName: string; email: string; phone?: string; role?: 'coach' | 'admin'; password?: string }) {
     const id = crypto.randomUUID();
     const newProfile: Profile = {
       id,
       full_name: data.fullName,
       email: data.email.trim().toLowerCase(),
       phone: data.phone || '0555 000 0000',
-      role: data.role || 'coach',
-      must_change_password: true,
+      role: 'admin',
+      must_change_password: false,
+      password_text: data.password || '123456',
       avatar_url: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&q=80`,
       created_at: new Date().toISOString()
     };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { db } from '../../lib/supabase';
+import { useAuth } from '../../context/AuthContext';
 import { showToast } from '../common/ToastContainer';
 
 interface RegisterStaffModalProps {
@@ -8,46 +9,51 @@ interface RegisterStaffModalProps {
 }
 
 export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, onClose }) => {
+  const { login } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<'coach' | 'admin'>('admin');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
-
-  const staffProfiles = db.profiles.filter(p => p.role === 'admin' || p.role === 'coach');
-  const currentStaffCount = staffProfiles.length;
-  const isLimitReached = currentStaffCount >= 2;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
-    if (isLimitReached) {
-      setError('Kurum personel kontenjanı doludur (Maksimum 2 Yönetici Personel).');
+    if (!fullName.trim() || !email.trim() || !password.trim()) {
+      setError('Lütfen Ad Soyad, E-posta adresi ve Şifre alanlarını eksiksiz giriniz.');
       return;
     }
 
-    if (!fullName.trim() || !email.trim()) {
-      setError('Lütfen Ad Soyad ve Kurumsal E-posta adresini eksiksiz giriniz.');
+    if (password.trim().length < 4) {
+      setError('Şifreniz en az 4 karakter olmalıdır.');
       return;
     }
 
     try {
-      db.addStaffProfile({
+      const created = db.addStaffProfile({
         fullName: fullName.trim(),
         email: email.trim(),
-        phone: phone.trim() || '0555 000 0000',
-        role
+        phone: phone.trim() || '0544 000 0000',
+        role: 'admin',
+        password: password.trim()
       });
-      showToast('Personel Hesabı Oluşturuldu 🎉', `${fullName} sisteme yönetici olarak tanımlandı.`, 'success');
+
+      showToast('Yönetici Kaydı Başarılı 🎉', `${fullName} olarak veritabanına anlık kaydınız yapıldı.`, 'success');
+      
+      // Auto-login as the new admin
+      login(created.email, password.trim());
+
       setFullName('');
       setEmail('');
       setPhone('');
+      setPassword('');
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Personel kaydı oluşturulurken bir hata oluştu.');
+      setError(err.message || 'Yönetici kaydı oluşturulurken bir hata oluştu.');
     }
   };
 
@@ -69,112 +75,103 @@ export const RegisterStaffModal: React.FC<RegisterStaffModalProps> = ({ isOpen, 
             <span className="material-symbols-outlined text-2xl">admin_panel_settings</span>
           </div>
 
-          <h2 className="text-lg font-black text-white">Kurumsal Personel Kaydı</h2>
+          <h2 className="text-lg font-black text-white">Yönetici Kaydı Oluştur</h2>
           <p className="text-xs text-blue-200/80 mt-1 max-w-xs mx-auto">
-            Kurum yöneticileri (Fırat Hoca & Esma Hoca) kayıt paneli
+            Sisteme Yönetici (Admin) olarak anlık kaydolun
           </p>
         </div>
 
         {/* Modal Content Body */}
         <div className="p-6">
-          {isLimitReached ? (
-            <div className="space-y-4 text-center">
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl text-blue-900 text-xs text-left flex items-start gap-3 shadow-sm">
-                <span className="material-symbols-outlined text-blue-600 text-xl shrink-0 mt-0.5">verified_user</span>
-                <div>
-                  <strong className="block font-bold text-blue-950 text-sm mb-1">Kurum Personel Kaydı Tamamlanmıştır</strong>
-                  Sistemde <strong>2 Kurum Yöneticisi (Fırat Hoca &amp; Esma Hoca)</strong> aktif durumdadır. Dışarıdan başka hiçbir personel kaydına izin verilmemektedir. Giriş yapmak için e-posta ve şifrenizi kullanınız.
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-full py-3 bg-[#091426] hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition shadow cursor-pointer"
-              >
-                Giriş Ekranına Dön
-              </button>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl flex items-center gap-2">
+              <span className="material-symbols-outlined text-emerald-600 text-base shrink-0">verified</span>
+              <span>Oluşturduğunuz hesap anlık olarak Supabase veritabanına kaydedilir ve Yönetici yetkisi tanımlanır.</span>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs rounded-xl flex items-center gap-2">
-                <span className="material-symbols-outlined text-emerald-600 text-base shrink-0">info</span>
-                <span>Sistemde {currentStaffCount}/2 kurumsal personel tanımlıdır. Kalan kontenjan için bilgileri giriniz.</span>
+
+            {error && (
+              <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
+                <span className="material-symbols-outlined text-base shrink-0">error</span>
+                <span>{error}</span>
               </div>
+            )}
 
-              {error && (
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-center gap-2">
-                  <span className="material-symbols-outlined text-base shrink-0">error</span>
-                  <span>{error}</span>
-                </div>
-              )}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Adınız ve Soyadınız *
+              </label>
+              <input
+                type="text"
+                value={fullName}
+                onChange={e => setFullName(e.target.value)}
+                placeholder="Örn: Sadık Şimeklioğlu"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50 font-semibold"
+                required
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Personel Adı Soyadı *
-                </label>
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                E-posta Adresi *
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="simeklioglusadik841@gmail.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Telefon Numarası
+              </label>
+              <input
+                type="text"
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                placeholder="0544 987 6543"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                Giriş Şifreniz *
+              </label>
+              <div className="relative">
                 <input
-                  type="text"
-                  value={fullName}
-                  onChange={e => setFullName(e.target.value)}
-                  placeholder="Örn: Fırat Hoca / Esma Hoca"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Giriş yapmak için şifreniz"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
                   required
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Kurumsal E-posta Adresi *
-                </label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="firat@pusulakitabevi.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Telefon Numarası
-                </label>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={e => setPhone(e.target.value)}
-                  placeholder="0532 555 1001"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-slate-50/50"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Yetki Rolü
-                </label>
-                <select
-                  value={role}
-                  onChange={e => setRole(e.target.value as 'coach' | 'admin')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0058be] text-xs bg-white font-bold"
-                >
-                  <option value="admin">Yönetici / Kurum Ortağı (Admin)</option>
-                  <option value="coach">Rehber Öğretmen / Koç</option>
-                </select>
-              </div>
-
-              <div className="pt-2">
                 <button
-                  type="submit"
-                  className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-2 text-slate-400 hover:text-slate-600 p-1"
                 >
-                  <span className="material-symbols-outlined text-base">person_add</span>
-                  Personel Kaydını Oluştur ({currentStaffCount}/2)
+                  <span className="material-symbols-outlined text-base">
+                    {showPassword ? 'visibility_off' : 'visibility'}
+                  </span>
                 </button>
               </div>
-            </form>
-          )}
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="w-full py-3 bg-[#0058be] hover:bg-[#00479e] text-white rounded-xl font-bold text-xs transition shadow flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base">how_to_reg</span>
+                Yönetici Olarak Kaydol & Sisteme Giriş Yap
+              </button>
+            </div>
+          </form>
         </div>
 
       </div>
